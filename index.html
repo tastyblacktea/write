@@ -7,53 +7,66 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #f6f7f9;
+      --bg: #f8fafc;
       --card: #ffffff;
       --text: #1e293b;
       --sub: #64748b;
-      --accent: #3b5bdb;
-      --accent-soft: #eef2ff;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --emerald: #059669;
+      --amber: #f59e0b;
       --border: #e2e8f0;
       --danger: #dc2626;
-      --ok: #16a34a;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "맑은 고딕", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.55;
+      line-height: 1.6;
       min-height: 100vh;
     }
 
-    /* 공통 버튼/입력 */
+    /* 공통 버튼 / 입력 */
     .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
       padding: 8px 14px;
       border-radius: 8px;
       border: none;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
-      transition: opacity 0.15s;
+      transition: opacity 0.15s, background 0.15s;
+      white-space: nowrap;
     }
     .btn:hover { opacity: 0.9; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-light { background: #e2e8f0; color: #334155; }
+    .btn-indigo { background: var(--indigo); color: #fff; }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-amber-soft { background: #fef3c7; color: #92400e; }
+    .btn-pdf { background: #ffe4e6; color: #be123c; }
+    .btn-word { background: #e0f2fe; color: #0369a1; }
+    .btn-light { background: #f1f5f9; color: #334155; }
     .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
-    .btn-danger { background: #fee2e2; color: var(--danger); }
-    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+    .btn-danger-soft { background: #fee2e2; color: var(--danger); }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 7px; }
 
     input[type="text"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
       width: 100%;
       padding: 9px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-family: inherit;
       background: #fff;
       color: var(--text);
+      outline: none;
     }
+    input:focus, select:focus, textarea:focus { border-color: var(--indigo); }
     textarea { resize: vertical; min-height: 90px; }
 
     /* 인증 화면 */
@@ -74,7 +87,7 @@
       box-shadow: 0 8px 24px rgba(15,23,42,0.06);
     }
     .auth-card h1 { font-size: 1.4rem; margin-bottom: 6px; text-align: center; }
-    .auth-sub { font-size: 0.86rem; color: var(--sub); text-align: center; margin-bottom: 20px; }
+    .auth-sub { font-size: 0.85rem; color: var(--sub); text-align: center; margin-bottom: 20px; }
     .auth-tabs { display: flex; gap: 6px; margin-bottom: 18px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
     .auth-tab {
       flex: 1; padding: 8px; border: none; background: transparent;
@@ -82,72 +95,91 @@
     }
     .auth-tab.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
     .field { margin-bottom: 13px; }
-    .field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; color: #334155; }
     .msg-err { color: var(--danger); font-size: 0.82rem; margin: 8px 0; display: none; }
-    .msg-ok { color: var(--ok); font-size: 0.82rem; margin: 8px 0; display: none; }
+    .msg-ok { color: var(--emerald); font-size: 0.82rem; margin: 8px 0; display: none; }
 
-    /* 상단 헤더 */
+    /* 상단 헤더 + 밑줄 네비게이션 (원본 스타일) */
     header {
       background: var(--card);
       border-bottom: 1px solid var(--border);
-      padding: 12px 20px;
       position: sticky;
       top: 0;
       z-index: 30;
     }
-    .header-inner {
-      max-width: 1180px;
+    .header-top {
+      max-width: 1280px;
       margin: 0 auto;
+      padding: 10px 20px;
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
       align-items: center;
       justify-content: space-between;
+      border-bottom: 1px solid #f1f5f9;
     }
-    .brand-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .brand { font-size: 1.1rem; font-weight: 800; color: var(--accent); }
-    .work-select { width: auto; min-width: 180px; max-width: 260px; font-weight: 600; padding: 6px 10px; }
-    .user-row { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--sub); }
+    .brand-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand { font-size: 1.05rem; font-weight: 800; color: var(--indigo); margin-right: 4px; }
+    .work-select { width: auto; min-width: 170px; max-width: 240px; font-weight: 600; padding: 6px 10px; }
+    .user-row { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--sub); }
 
-    /* 메인 영역 및 탭 */
-    main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
-    .tabs {
+    .nav-wrap {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 20px;
       display: flex;
-      gap: 6px;
+      gap: 4px;
       overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 18px;
-      border-bottom: 1px solid var(--border);
+      -webkit-overflow-scrolling: touch;
     }
     .tab-btn {
       white-space: nowrap;
-      padding: 9px 15px;
+      padding: 12px 16px;
       border: none;
+      border-bottom: 2.5px solid transparent;
       background: transparent;
-      border-radius: 8px;
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       font-weight: 600;
       color: var(--sub);
       cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
     }
-    .tab-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--indigo); border-bottom-color: var(--indigo); }
 
-    .toolbar {
+    /* 메인 컨테이너 */
+    main { max-width: 1280px; margin: 0 auto; padding: 20px 20px 60px; }
+
+    /* 상단 검색 바 (원본 스타일) */
+    .search-bar-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      justify-content: space-between;
+      gap: 10px;
       align-items: center;
-      margin-bottom: 16px;
+      justify-content: space-between;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02);
     }
-    .toolbar-left { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 220px; }
-    .toolbar-left input { max-width: 280px; }
-    .toolbar-left select { width: auto; min-width: 130px; }
+    .search-bar-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      flex: 1;
+      min-width: 220px;
+    }
+    .search-bar-left input { max-width: 300px; }
+    .search-bar-left select { width: auto; min-width: 130px; }
+    .count-label { font-size: 0.83rem; color: var(--sub); font-weight: 500; }
 
-    /* 카드 그리드 */
+    /* 카드 그리드 (인물 / 설정) */
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
       gap: 14px;
     }
     .card {
@@ -158,40 +190,154 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
     }
     .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .badge {
       display: inline-block;
       font-size: 0.74rem;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
+      background: var(--indigo-soft);
+      color: var(--indigo);
     }
     .badge-gray { background: #f1f5f9; color: #475569; }
     .badge-red { background: #fee2e2; color: var(--danger); }
     .badge-green { background: #dcfce7; color: #15803d; }
-    .card-title { font-size: 1.04rem; font-weight: 700; }
-    .card-meta { font-size: 0.82rem; color: var(--sub); }
+    .card-title { font-size: 1.02rem; font-weight: 700; color: var(--text); }
+    .card-meta { font-size: 0.81rem; color: var(--sub); }
     .card-text { font-size: 0.86rem; color: #334155; white-space: pre-wrap; word-break: break-word; }
-    .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .card-actions { display: flex; gap: 5px; flex-shrink: 0; }
 
-    /* 원고 & 에피소드 리스트 */
-    .list-stack { display: flex; flex-direction: column; gap: 12px; }
-    .ep-content {
-      margin-top: 10px;
-      padding: 14px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.9rem;
-      line-height: 1.75;
-      white-space: pre-wrap;
-      max-height: 460px;
-      overflow-y: auto;
+    /* 원고 탭: 원본 2단 좌우 분할 레이아웃 */
+    .ms-split {
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
     }
-    .plan-done { opacity: 0.65; }
+    .ms-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: calc(100vh - 210px);
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .ms-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ms-item:hover { border-color: #a5b4fc; }
+    .ms-item.active {
+      background: #f5f7ff;
+      border: 1.5px solid #6366f1;
+      box-shadow: 0 2px 8px rgba(79,70,229,0.08);
+    }
+    .ms-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .ms-item-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ms-item-stat {
+      font-size: 0.74rem;
+      color: var(--sub);
+      flex-shrink: 0;
+    }
+    .ms-item-sum {
+      font-size: 0.8rem;
+      color: var(--sub);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ms-viewer {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 26px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.03);
+      min-height: 520px;
+      display: flex;
+      flex-direction: column;
+    }
+    .ms-viewer-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #f1f5f9;
+      margin-bottom: 14px;
+    }
+    .ms-viewer-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .ms-viewer-title { font-size: 1.25rem; font-weight: 800; }
+    .munpia-pill {
+      display: inline-flex;
+      align-items: center;
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .ms-viewer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .ms-summary-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--indigo-soft);
+      color: #4338ca;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      align-self: flex-start;
+    }
+    .ms-body {
+      font-size: 0.98rem;
+      line-height: 1.95;
+      color: #1e293b;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: calc(100vh - 330px);
+      overflow-y: auto;
+      padding-right: 10px;
+    }
+    .mobile-back-btn { display: none; margin-bottom: 12px; }
+
+    /* 에피소드 · 복선 */
+    .list-stack { display: flex; flex-direction: column; gap: 10px; }
+    .plan-done { opacity: 0.6; }
     .plan-done .card-title { text-decoration: line-through; }
 
     /* 프리보드 인물 관계도 */
@@ -233,8 +379,8 @@
       touch-action: none;
       z-index: 2;
     }
-    .node-card:active { cursor: grabbing; border-color: var(--accent); z-index: 10; }
-    .node-faction { font-size: 0.7rem; color: var(--accent); font-weight: 700; }
+    .node-card:active { cursor: grabbing; border-color: var(--indigo); z-index: 10; }
+    .node-faction { font-size: 0.7rem; color: var(--indigo); font-weight: 700; }
     .node-name { font-size: 0.9rem; font-weight: 700; }
     .node-role { font-size: 0.74rem; color: var(--sub); }
     .rel-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -245,15 +391,15 @@
     }
     .rel-chip button {
       border: none; background: transparent; color: var(--danger);
-      font-weight: 700; cursor: pointer; font-size: 0.9rem;
+      font-weight: 700; cursor: pointer; font-size: 0.95rem;
     }
 
-    /* 모달 */
+    /* 모달 공통 */
     .modal-bg {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(15,23,42,0.5);
+      background: rgba(15,23,42,0.55);
       align-items: center;
       justify-content: center;
       z-index: 100;
@@ -265,7 +411,7 @@
       border-radius: 14px;
       padding: 22px;
       width: 100%;
-      max-width: 540px;
+      max-width: 560px;
       max-height: 90vh;
       overflow-y: auto;
     }
@@ -273,23 +419,161 @@
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
-    /* 읽기 전용 공유 뷰어 */
-    .reader-wrap {
-      max-width: 780px;
-      margin: 32px auto;
-      padding: 32px 24px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 14px;
+    /* 📱 모바일 보기 미리보기 팝업 (스마트폰 프레임) */
+    .phone-frame {
+      background: #0f172a;
+      border-radius: 2.4rem;
+      padding: 12px;
+      width: 100%;
+      max-width: 390px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
     }
-    .reader-work { font-size: 0.86rem; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
-    .reader-title { font-size: 1.5rem; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
-    .reader-body { font-size: 1rem; line-height: 1.9; white-space: pre-wrap; color: #1e293b; }
+    .phone-screen {
+      border-radius: 1.85rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 80vh;
+      max-height: 740px;
+    }
+    .phone-theme-light { background: #ffffff; color: #0f172a; }
+    .phone-theme-sepia { background: #f6f1e7; color: #2c251d; }
+    .phone-theme-dark { background: #0f172a; color: #e2e8f0; }
+    .phone-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(148,163,184,0.25);
+      font-size: 0.78rem;
+      gap: 6px;
+    }
+    .phone-tools {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 14px;
+      border-bottom: 1px solid rgba(148,163,184,0.2);
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .theme-dot {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 1.5px solid #94a3b8; cursor: pointer;
+    }
+    .phone-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 18px 40px;
+      font-size: 15px;
+      line-height: 1.9;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* 🔒 읽기 전용 공유 뷰어 (복사 방지 적용) */
+    .share-page {
+      min-height: 100vh;
+      padding: 18px 12px 50px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .no-copy {
+      -webkit-user-select: none !important;
+      -moz-user-select: none !important;
+      -ms-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none !important;
+    }
+    .reader-toolbar {
+      max-width: 760px;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(148,163,184,0.12);
+    }
+    .reader-wrap {
+      position: relative;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 30px 26px 46px;
+      border: 1px solid rgba(148,163,184,0.25);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .watermark-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.045;
+      background-image: repeating-linear-gradient(
+        -30deg,
+        transparent,
+        transparent 110px,
+        currentColor 110px,
+        currentColor 111px
+      );
+      display: flex;
+      flex-wrap: wrap;
+      align-content: space-around;
+      justify-content: space-around;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      transform: rotate(-18deg) scale(1.2);
+      z-index: 1;
+    }
+    .reader-inner { position: relative; z-index: 2; }
+    .reader-work { font-size: 0.85rem; color: var(--indigo); font-weight: 700; margin-bottom: 4px; }
+    .reader-title { font-size: 1.45rem; font-weight: 800; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid rgba(148,163,184,0.28); }
+    .reader-body { font-size: 16px; line-height: 1.95; white-space: pre-wrap; word-break: break-word; }
+    .protect-notice {
+      font-size: 0.76rem;
+      opacity: 0.7;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .copy-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .copy-toast.show { opacity: 1; }
+    .print-blocked-msg { display: none; }
+
+    /* 공유 뷰어 인쇄 차단 */
+    @media print {
+      body.share-protected #shareView .reader-toolbar,
+      body.share-protected #shareView .reader-wrap { display: none !important; }
+      body.share-protected .print-blocked-msg {
+        display: block !important;
+        padding: 60px 20px;
+        text-align: center;
+        font-size: 1.1rem;
+        color: #334155;
+      }
+    }
 
     .empty {
       grid-column: 1 / -1;
       text-align: center;
-      padding: 44px 16px;
+      padding: 46px 16px;
       background: #fff;
       border: 1px dashed var(--border);
       border-radius: 12px;
@@ -297,28 +581,61 @@
       font-size: 0.9rem;
     }
     .hidden { display: none !important; }
-    @media (max-width: 600px) {
+
+    /* 📱 실제 스마트폰 반응형 */
+    @media (max-width: 820px) {
+      main { padding: 14px 12px 50px; }
+      .header-top { padding: 10px 12px; }
+      .nav-wrap { padding: 0 10px; }
+      .tab-btn { padding: 10px 12px; font-size: 0.84rem; }
+      .ms-split { grid-template-columns: 1fr; }
+      .ms-sidebar { max-height: none; }
+      .ms-split.mobile-reading .ms-sidebar { display: none; }
+      .ms-split:not(.mobile-reading) .ms-viewer { display: none; }
+      .ms-split.mobile-reading .mobile-back-btn { display: inline-flex; }
+      .ms-viewer { padding: 16px 15px; min-height: 60vh; }
+      .ms-body { max-height: none; padding-right: 0; font-size: 0.95rem; }
       .row-2 { grid-template-columns: 1fr; }
       .grid { grid-template-columns: 1fr; }
+      .reader-wrap { padding: 20px 16px 36px; }
     }
   </style>
 </head>
 <body>
 
-  <!-- 0. 읽기 전용 원고 공유 뷰어 (?share=토큰) -->
-  <div id="shareView" class="hidden">
-    <div class="reader-wrap">
-      <div class="reader-work" id="shareWorkTitle"></div>
-      <h1 class="reader-title" id="shareEpTitle">불러오는 중...</h1>
-      <div class="reader-body" id="shareContent"></div>
+  <!-- 0. 🔒 읽기 전용 공유 뷰어 (?share=토큰) - 복사/인쇄 방지 -->
+  <div id="shareView" class="share-page phone-theme-light no-copy hidden">
+    <div class="reader-toolbar">
+      <div class="protect-notice">🔒 복사·인쇄 방지 적용됨</div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button class="theme-dot" style="background:#ffffff;" title="화이트" onclick="setShareTheme('light')"></button>
+        <button class="theme-dot" style="background:#f6f1e7;" title="세피아" onclick="setShareTheme('sepia')"></button>
+        <button class="theme-dot" style="background:#0f172a;" title="다크" onclick="setShareTheme('dark')"></button>
+        <button class="btn btn-light btn-sm" onclick="changeShareFont(-1)">A-</button>
+        <button class="btn btn-light btn-sm" onclick="changeShareFont(1)">A+</button>
+      </div>
     </div>
+    <div class="reader-wrap">
+      <div class="watermark-layer" aria-hidden="true">
+        <span>무단 복제 및 배포 금지</span><span>공유 열람 전용</span>
+        <span>무단 복제 및 배포 금지</span><span>공유 열람 전용</span>
+        <span>무단 복제 및 배포 금지</span><span>공유 열람 전용</span>
+      </div>
+      <div class="reader-inner">
+        <div class="reader-work" id="shareWorkTitle"></div>
+        <h1 class="reader-title" id="shareEpTitle">불러오는 중...</h1>
+        <div class="reader-body" id="shareContent"></div>
+      </div>
+    </div>
+    <div class="print-blocked-msg">작가 보호를 위해 인쇄 및 PDF 저장이 제한된 공유 원고입니다.</div>
+    <div class="copy-toast" id="copyToast">작가 보호를 위해 복사가 제한된 원고입니다.</div>
   </div>
 
   <!-- 1. 로그인 / 회원가입 화면 -->
   <div id="authView" class="auth-wrap hidden">
     <div class="auth-card">
       <h1>✍️ Novel Studio</h1>
-      <p class="auth-sub">작품 설정집 · 원고 보관 · 인물 관계도</p>
+      <p class="auth-sub">작품 설정집 · 원고 관리 · 인물 관계도</p>
       <div class="auth-tabs">
         <button id="tabLogin" class="auth-tab active" onclick="setAuthMode('login')">로그인</button>
         <button id="tabSignup" class="auth-tab" onclick="setAuthMode('signup')">회원가입</button>
@@ -333,18 +650,18 @@
       </div>
       <div class="msg-err" id="authErr"></div>
       <div class="msg-ok" id="authOk"></div>
-      <button class="btn btn-primary" style="width:100%; margin-top:6px;" id="authSubmitBtn" onclick="submitAuth()">로그인</button>
+      <button class="btn btn-indigo" style="width:100%; margin-top:6px;" id="authSubmitBtn" onclick="submitAuth()">로그인</button>
     </div>
   </div>
 
   <!-- 2. 메인 앱 화면 -->
   <div id="appView" class="hidden">
     <header>
-      <div class="header-inner">
+      <div class="header-top">
         <div class="brand-row">
           <span class="brand">✍️ Novel Studio</span>
           <select id="workSelect" class="work-select" onchange="selectWork(this.value)"></select>
-          <button class="btn btn-primary btn-sm" onclick="openWorkModal()">+ 새 작품</button>
+          <button class="btn btn-indigo btn-sm" onclick="openWorkModal()">+ 새 작품</button>
           <button class="btn btn-outline btn-sm" onclick="openWorkModal(currentWorkId)">작품 관리</button>
         </div>
         <div class="user-row">
@@ -352,6 +669,13 @@
           <button class="btn btn-light btn-sm" onclick="doLogout()">로그아웃</button>
         </div>
       </div>
+      <nav class="nav-wrap" id="mainNav">
+        <button class="tab-btn active" data-tab="chars" onclick="switchTab('chars')">👤 인물 설정</button>
+        <button class="tab-btn" data-tab="lore" onclick="switchTab('lore')">📖 설정</button>
+        <button class="tab-btn" data-tab="manuscripts" onclick="switchTab('manuscripts')">📄 원고</button>
+        <button class="tab-btn" data-tab="plans" onclick="switchTab('plans')">💡 에피소드 · 복선</button>
+        <button class="tab-btn" data-tab="board" onclick="switchTab('board')">🕸️ 프리보드 관계도</button>
+      </nav>
     </header>
 
     <main>
@@ -361,69 +685,60 @@
       </div>
 
       <div id="workspace" class="hidden">
-        <nav class="tabs">
-          <button class="tab-btn active" data-tab="chars" onclick="switchTab('chars')">👤 인물 · 문파</button>
-          <button class="tab-btn" data-tab="lore" onclick="switchTab('lore')">⚔️ 무공 · 설정</button>
-          <button class="tab-btn" data-tab="manuscripts" onclick="switchTab('manuscripts')">📄 과거 원고</button>
-          <button class="tab-btn" data-tab="plans" onclick="switchTab('plans')">📌 에피소드 · 복선</button>
-          <button class="tab-btn" data-tab="board" onclick="switchTab('board')">🕸️ 인물 관계도</button>
-        </nav>
-
-        <!-- 탭 1: 인물 도감 -->
+        <!-- 탭 1: 인물 설정 (범용 장르) -->
         <section id="sec-chars">
-          <div class="toolbar">
-            <div class="toolbar-left">
-              <input type="text" id="charSearch" placeholder="이름, 별호, 소속, 무공 검색..." oninput="renderChars()" />
-              <select id="charFactionFilter" onchange="renderChars()"><option value="">전체 소속</option></select>
+          <div class="search-bar-card">
+            <div class="search-bar-left">
+              <input type="text" id="charSearch" placeholder="이름, 별명, 소속, 능력, 설정 검색..." oninput="renderChars()" />
+              <select id="charFactionFilter" onchange="renderChars()"><option value="">전체 소속/그룹</option></select>
+              <span class="count-label" id="charCount"></span>
             </div>
-            <button class="btn btn-primary" onclick="openCharModal()">+ 인물 등록</button>
+            <button class="btn btn-emerald" onclick="openCharModal()">+ 인물 등록</button>
           </div>
           <div class="grid" id="charGrid"></div>
         </section>
 
-        <!-- 탭 2: 무공 · 설정 -->
+        <!-- 탭 2: 설정 (범용 · 분류 자유 입력) -->
         <section id="sec-lore" class="hidden">
-          <div class="toolbar">
-            <div class="toolbar-left">
-              <input type="text" id="loreSearch" placeholder="무공명, 한자, 초식, 내용 검색..." oninput="renderLore()" />
-              <select id="loreCatFilter" onchange="renderLore()">
-                <option value="">전체 분류</option>
-                <option value="심공">심공</option>
-                <option value="검법/무공">검법/무공</option>
-                <option value="경공">경공</option>
-                <option value="기물/영약">기물/영약</option>
-                <option value="지리/세계관">지리/세계관</option>
-                <option value="한자/고증">한자/고증</option>
-              </select>
+          <div class="search-bar-card">
+            <div class="search-bar-left">
+              <input type="text" id="loreSearch" placeholder="설정명, 태그, 키워드, 내용 검색..." oninput="renderLore()" />
+              <select id="loreCatFilter" onchange="renderLore()"><option value="">전체 분류</option></select>
+              <span class="count-label" id="loreCount"></span>
             </div>
-            <button class="btn btn-primary" onclick="openLoreModal()">+ 설정 등록</button>
+            <button class="btn btn-emerald" onclick="openLoreModal()">+ 설정 등록</button>
           </div>
           <div class="grid" id="loreGrid"></div>
         </section>
 
-        <!-- 탭 3: 과거 원고 -->
+        <!-- 탭 3: 원고 (원본 2단 좌우 분할 레이아웃) -->
         <section id="sec-manuscripts" class="hidden">
-          <div class="toolbar">
-            <div class="toolbar-left">
-              <input type="text" id="msSearch" placeholder="회차, 제목, 본문 단어 전문 검색..." oninput="renderManuscripts()" />
+          <div class="search-bar-card">
+            <div class="search-bar-left">
+              <input type="text" id="msSearch" placeholder="원고 본문 내 키워드/인물/사건 검색..." oninput="renderManuscripts()" />
+              <span class="count-label" id="msCount"></span>
             </div>
-            <button class="btn btn-primary" onclick="openEpModal('manuscript')">+ 원고 등록</button>
+            <button class="btn btn-emerald" onclick="openEpModal('manuscript')">+ 회차 등록</button>
           </div>
-          <div class="list-stack" id="msList"></div>
+          <div class="ms-split" id="msSplit">
+            <div class="ms-sidebar" id="msSidebar"></div>
+            <div class="ms-viewer" id="msViewer"></div>
+          </div>
         </section>
 
         <!-- 탭 4: 에피소드 · 복선 -->
         <section id="sec-plans" class="hidden">
-          <div class="toolbar">
-            <div class="toolbar-left">
+          <div class="search-bar-card">
+            <div class="search-bar-left">
               <input type="text" id="planSearch" placeholder="에피소드, 복선 검색..." oninput="renderPlans()" />
               <select id="planStatusFilter" onchange="renderPlans()">
                 <option value="all">전체 보기</option>
                 <option value="open">미회수 / 집필 예정</option>
                 <option value="done">완료 / 회수됨</option>
               </select>
+              <span class="count-label" id="planCount"></span>
             </div>
-            <button class="btn btn-primary" onclick="openEpModal('plan')">+ 에피소드/복선 추가</button>
+            <button class="btn btn-emerald" onclick="openEpModal('plan')">+ 에피소드/복선 추가</button>
           </div>
           <div class="list-stack" id="planList"></div>
         </section>
@@ -434,15 +749,15 @@
             <select id="relSource"></select>
             <span>→</span>
             <select id="relTarget"></select>
-            <input type="text" id="relLabel" placeholder="관계명 (예: 사제, 적대)" />
+            <input type="text" id="relLabel" placeholder="관계명 (예: 동료, 적대, 가족)" />
             <select id="relColor">
-              <option value="#2563eb">우호/사제 (파랑)</option>
+              <option value="#2563eb">우호/동료 (파랑)</option>
               <option value="#dc2626">적대/갈등 (빨강)</option>
-              <option value="#16a34a">혈연/가족 (초록)</option>
+              <option value="#16a34a">가족/혈연 (초록)</option>
               <option value="#9333ea">애정/특수 (보라)</option>
               <option value="#64748b">기타/중립 (회색)</option>
             </select>
-            <button class="btn btn-primary btn-sm" onclick="addRelation()">관계선 연결</button>
+            <button class="btn btn-indigo btn-sm" onclick="addRelation()">관계선 연결</button>
             <span style="font-size:0.78rem; color:var(--sub);">카드를 드래그하면 위치가 자동 저장됩니다.</span>
           </div>
           <div class="board-wrap">
@@ -457,82 +772,126 @@
     </main>
   </div>
 
+  <!-- 모달: 📱 모바일 보기 미리보기 -->
+  <div class="modal-bg" id="mobilePreviewModal" onclick="if(event.target===this) closeModal('mobilePreviewModal')">
+    <div class="phone-frame">
+      <div class="phone-screen phone-theme-light" id="phoneScreen">
+        <div class="phone-bar">
+          <span style="font-weight:700;">📱 모바일 뷰어</span>
+          <span id="mpStats" style="opacity:0.75;"></span>
+          <button class="btn btn-light btn-sm" onclick="closeModal('mobilePreviewModal')">닫기</button>
+        </div>
+        <div class="phone-tools">
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button class="theme-dot" style="background:#ffffff;" title="화이트" onclick="setPhoneTheme('light')"></button>
+            <button class="theme-dot" style="background:#f6f1e7;" title="세피아" onclick="setPhoneTheme('sepia')"></button>
+            <button class="theme-dot" style="background:#0f172a;" title="다크" onclick="setPhoneTheme('dark')"></button>
+          </div>
+          <div style="display:flex; gap:4px; align-items:center;">
+            <button class="btn btn-light btn-sm" onclick="changePhoneFont(-1)">A-</button>
+            <button class="btn btn-light btn-sm" onclick="changePhoneFont(1)">A+</button>
+          </div>
+        </div>
+        <div class="phone-body" id="phoneBody"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 모달: 작품 -->
   <div class="modal-bg" id="workModal">
     <div class="modal">
       <h2 id="workModalTitle">새 작품 등록</h2>
       <input type="hidden" id="workId" />
-      <div class="field"><label>작품 제목 *</label><input type="text" id="workTitle" /></div>
-      <div class="field"><label>장르</label><input type="text" id="workGenre" placeholder="무협, 판타지, 현대물 등" /></div>
-      <div class="field"><label>시놉시스 / 메모</label><textarea id="workSynopsis"></textarea></div>
+      <div class="field"><label>작품 제목 *</label><input type="text" id="workTitle" placeholder="작품 제목 입력" /></div>
+      <div class="field">
+        <label>장르 (자유 입력)</label>
+        <input type="text" id="workGenre" list="genreList" placeholder="예: 판타지, 현대물, 로맨스, 무협, SF 등" />
+        <datalist id="genreList">
+          <option value="판타지"></option>
+          <option value="현대판타지"></option>
+          <option value="로맨스"></option>
+          <option value="로맨스판타지"></option>
+          <option value="무협"></option>
+          <option value="현대물"></option>
+          <option value="미스터리/스릴러"></option>
+          <option value="SF"></option>
+        </datalist>
+      </div>
+      <div class="field"><label>시놉시스 / 작품 메모</label><textarea id="workSynopsis"></textarea></div>
       <div class="modal-actions">
-        <button class="btn btn-danger hidden" id="workDelBtn" onclick="deleteWork()" style="margin-right:auto;">작품 삭제</button>
+        <button class="btn btn-danger-soft hidden" id="workDelBtn" onclick="deleteWork()" style="margin-right:auto;">작품 삭제</button>
         <button class="btn btn-light" onclick="closeModal('workModal')">취소</button>
-        <button class="btn btn-primary" onclick="saveWork()">저장</button>
+        <button class="btn btn-indigo" onclick="saveWork()">저장</button>
       </div>
     </div>
   </div>
 
-  <!-- 모달: 인물 -->
+  <!-- 모달: 인물 설정 -->
   <div class="modal-bg" id="charModal">
     <div class="modal">
       <h2 id="charModalTitle">인물 등록</h2>
       <input type="hidden" id="charId" />
       <div class="row-2">
         <div class="field"><label>이름 *</label><input type="text" id="charName" /></div>
-        <div class="field"><label>별호 / 한자</label><input type="text" id="charAlias" /></div>
+        <div class="field"><label>별명 / 이명 / 원어</label><input type="text" id="charAlias" placeholder="선택 입력" /></div>
       </div>
       <div class="row-2">
-        <div class="field"><label>소속 문파 / 세력</label><input type="text" id="charFaction" /></div>
-        <div class="field"><label>직책 / 배분</label><input type="text" id="charRole" /></div>
+        <div class="field"><label>소속 / 그룹 (세력·가문·직장 등)</label><input type="text" id="charFaction" placeholder="자유 입력" /></div>
+        <div class="field"><label>역할 / 직책</label><input type="text" id="charRole" placeholder="예: 주인공, 조연, 길드장, 팀장" /></div>
       </div>
       <div class="row-2">
-        <div class="field"><label>상태</label>
-          <select id="charStatus">
-            <option value="생존">생존</option>
-            <option value="사망">사망</option>
-            <option value="행방불명">행방불명</option>
-            <option value="미등장">미등장</option>
-          </select>
+        <div class="field">
+          <label>상태</label>
+          <input type="text" id="charStatus" list="statusList" placeholder="생존, 사망 등 자유 입력" />
+          <datalist id="statusList">
+            <option value="생존"></option>
+            <option value="사망"></option>
+            <option value="행방불명"></option>
+            <option value="미등장"></option>
+            <option value="핵심인물"></option>
+          </datalist>
         </div>
-        <div class="field"><label>기준 회차별 나이</label><input type="text" id="charAge" placeholder="예: 1화 18세" /></div>
+        <div class="field"><label>나이 / 시점별 메모</label><input type="text" id="charAge" placeholder="예: 1화 20세 / 2부 25세" /></div>
       </div>
-      <div class="field"><label>보유 무공 / 능력</label><input type="text" id="charArts" /></div>
-      <div class="field"><label>외모 · 성격 · 특징</label><textarea id="charDesc"></textarea></div>
+      <div class="field"><label>주요 능력 / 특기 / 키워드</label><input type="text" id="charArts" placeholder="스킬, 직업, 특기, 핵심 특징 등" /></div>
+      <div class="field"><label>상세 설정 (외모 · 성격 · 배경 · 자유 메모)</label><textarea id="charDesc" style="min-height:130px;"></textarea></div>
       <div class="modal-actions">
         <button class="btn btn-light" onclick="closeModal('charModal')">취소</button>
-        <button class="btn btn-primary" onclick="saveChar()">저장</button>
+        <button class="btn btn-indigo" onclick="saveChar()">저장</button>
       </div>
     </div>
   </div>
 
-  <!-- 모달: 무공/설정 -->
+  <!-- 모달: 설정 (범용) -->
   <div class="modal-bg" id="loreModal">
     <div class="modal">
       <h2 id="loreModalTitle">설정 등록</h2>
       <input type="hidden" id="loreId" />
       <div class="row-2">
-        <div class="field"><label>분류</label>
-          <select id="loreCategory">
-            <option value="심공">심공</option>
-            <option value="검법/무공">검법/무공</option>
-            <option value="경공">경공</option>
-            <option value="기물/영약">기물/영약</option>
-            <option value="지리/세계관">지리/세계관</option>
-            <option value="한자/고증">한자/고증</option>
-          </select>
+        <div class="field">
+          <label>분류 (선택 또는 직접 입력) *</label>
+          <input type="text" id="loreCategory" list="loreCatSuggest" placeholder="예: 세계관, 능력, 아이템, 장소..." />
+          <datalist id="loreCatSuggest">
+            <option value="세계관"></option>
+            <option value="능력/시스템"></option>
+            <option value="아이템/소품"></option>
+            <option value="장소/지리"></option>
+            <option value="조직/세력"></option>
+            <option value="사건/역사"></option>
+            <option value="용어/메모"></option>
+          </datalist>
         </div>
-        <div class="field"><label>관련 소속 / 문파</label><input type="text" id="loreFaction" placeholder="공통 또는 소속명" /></div>
+        <div class="field"><label>관련 태그 / 소속</label><input type="text" id="loreFaction" placeholder="공통 또는 관련 그룹" /></div>
       </div>
       <div class="row-2">
-        <div class="field"><label>항목명 *</label><input type="text" id="loreTitle" /></div>
-        <div class="field"><label>한자 / 원어</label><input type="text" id="loreHanja" /></div>
+        <div class="field"><label>설정 제목 *</label><input type="text" id="loreTitle" /></div>
+        <div class="field"><label>부제 / 원어 표기</label><input type="text" id="loreHanja" placeholder="선택 입력" /></div>
       </div>
-      <div class="field"><label>초식 / 세부 목록</label><textarea id="loreTech" style="min-height:70px;"></textarea></div>
-      <div class="field"><label>상세 원리 / 설명</label><textarea id="loreDesc"></textarea></div>
+      <div class="field"><label>핵심 요약 / 세부 항목</label><textarea id="loreTech" style="min-height:70px;"></textarea></div>
+      <div class="field"><label>상세 설정 내용</label><textarea id="loreDesc" style="min-height:130px;"></textarea></div>
       <div class="modal-actions">
         <button class="btn btn-light" onclick="closeModal('loreModal')">취소</button>
-        <button class="btn btn-primary" onclick="saveLore()">저장</button>
+        <button class="btn btn-indigo" onclick="saveLore()">저장</button>
       </div>
     </div>
   </div>
@@ -540,25 +899,31 @@
   <!-- 모달: 원고 / 에피소드 -->
   <div class="modal-bg" id="epModal">
     <div class="modal">
-      <h2 id="epModalTitle">원고 등록</h2>
+      <h2 id="epModalTitle">회차 등록</h2>
       <input type="hidden" id="epId" />
       <input type="hidden" id="epType" />
       <div class="row-2">
         <div class="field"><label>회차 번호</label><input type="number" id="epNumber" placeholder="예: 1" /></div>
         <div class="field"><label>소제목 *</label><input type="text" id="epTitle" /></div>
       </div>
-      <div class="field"><label>핵심 줄거리 / 복선 메모</label><textarea id="epSummary" style="min-height:70px;"></textarea></div>
-      <div class="field" id="epContentField"><label>본문 (HWP 등 전체 복사 후 붙여넣기)</label><textarea id="epContent" style="min-height:190px;"></textarea></div>
+      <div class="field"><label>핵심 줄거리 / 복선 메모</label><textarea id="epSummary" style="min-height:66px;"></textarea></div>
+      <div class="field" id="epContentField">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <label style="margin:0;">원고 본문</label>
+          <span id="epLiveCount" style="font-size:0.78rem; color:var(--emerald); font-weight:700;"></span>
+        </div>
+        <textarea id="epContent" style="min-height:240px;" oninput="updateLiveEpCount()"></textarea>
+      </div>
       <div class="modal-actions">
         <button class="btn btn-light" onclick="closeModal('epModal')">취소</button>
-        <button class="btn btn-primary" onclick="saveEp()">저장</button>
+        <button class="btn btn-indigo" onclick="saveEp()">저장</button>
       </div>
     </div>
   </div>
 
   <script>
     // ========================================================
-    // [필수 입력] 새로 만든 지인용 Supabase Project URL과 anon key
+    // [필수 입력] 지인용 Supabase Project URL과 anon key 입력
     // ========================================================
     const SUPABASE_URL = "https://mevxuvjvtltzlwgiyjns.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_ARRKcnW7MkeEYv6Ih_1jMw_vx70_f1X";
@@ -569,6 +934,10 @@
     let currentUser = null;
     let works = [], chars = [], lores = [], episodes = [], relations = [];
     let currentWorkId = null;
+    let selectedMsId = null;
+    let phoneFontSize = 15;
+    let shareFontSize = 16;
+    let toastTimer = null;
 
     function esc(s) {
       return String(s || "")
@@ -576,15 +945,24 @@
         .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
     }
 
+    // 문피아 기준 쪽수·글자수 계산 (공백 포함 약 500자 = 1쪽)
+    function getMunpiaStats(text) {
+      const clean = String(text || "");
+      const charsCount = clean.length;
+      const pages = charsCount > 0 ? Math.ceil(charsCount / 500) : 0;
+      return { pages, chars: charsCount };
+    }
+
     async function init() {
       const shareToken = new URLSearchParams(location.search).get("share");
       if (shareToken) {
+        enableShareCopyProtection();
         await loadSharedEpisode(shareToken);
         return;
       }
       if (SUPABASE_URL.includes("여기에_") || SUPABASE_ANON_KEY.includes("여기에_")) {
         document.getElementById("authView").classList.remove("hidden");
-        showAuthMsg("err", "index.html 코드의 SUPABASE_URL과 SUPABASE_ANON_KEY를 먼저 입력해 주세요.");
+        showAuthMsg("err", "index.html 코드 하단의 SUPABASE_URL과 SUPABASE_ANON_KEY를 먼저 입력해 주세요.");
         return;
       }
       const { data: { session } } = await sb.auth.getSession();
@@ -596,17 +974,63 @@
       }
     }
 
+    /* 🔒 공유 링크 전용 복사/우클릭/단축키/인쇄 차단 */
+    function showCopyToast(msg) {
+      const t = document.getElementById("copyToast");
+      if (!t) return;
+      if (msg) t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function enableShareCopyProtection() {
+      document.body.classList.add("share-protected");
+      const block = (e) => {
+        e.preventDefault();
+        showCopyToast("작가 보호를 위해 복사가 제한된 원고입니다.");
+        return false;
+      };
+      ["contextmenu", "copy", "cut", "selectstart", "dragstart"].forEach(evt => {
+        document.addEventListener(evt, block, { passive: false });
+      });
+      document.addEventListener("keydown", (e) => {
+        const k = (e.key || "").toLowerCase();
+        const ctrl = e.ctrlKey || e.metaKey;
+        if (
+          (ctrl && ["c", "x", "a", "s", "p", "u"].includes(k)) ||
+          (ctrl && e.shiftKey && ["i", "j", "c"].includes(k)) ||
+          e.key === "F12" || e.key === "PrintScreen"
+        ) {
+          e.preventDefault();
+          showCopyToast("작가 보호를 위해 복사·저장·인쇄가 제한되어 있습니다.");
+          return false;
+        }
+      }, true);
+    }
+
+    function setShareTheme(theme) {
+      const el = document.getElementById("shareView");
+      el.classList.remove("phone-theme-light", "phone-theme-sepia", "phone-theme-dark");
+      el.classList.add("phone-theme-" + theme);
+    }
+    function changeShareFont(delta) {
+      shareFontSize = Math.min(22, Math.max(12, shareFontSize + delta));
+      document.getElementById("shareContent").style.fontSize = shareFontSize + "px";
+    }
+
     async function loadSharedEpisode(token) {
       document.getElementById("shareView").classList.remove("hidden");
       const { data, error } = await sb.rpc("get_shared_episode", { p_token: token });
       if (error || !data || data.length === 0) {
         document.getElementById("shareEpTitle").textContent = "공유된 원고를 찾을 수 없습니다.";
-        document.getElementById("shareContent").textContent = "링크가 잘못되었거나 작가가 공유를 중단했습니다.";
+        document.getElementById("shareContent").textContent = "링크가 잘못되었거나 작가가 공유를 해제했습니다.";
         return;
       }
       const ep = data[0];
+      document.title = (ep.ep_number ? ep.ep_number + "화. " : "") + (ep.title || "공유 원고");
       document.getElementById("shareWorkTitle").textContent = ep.work_title || "";
-      document.getElementById("shareEpTitle").textContent = (ep.ep_number ? ep.ep_number + "화. " : "") + (ep.title || "제목 없음");
+      document.getElementById("shareEpTitle").textContent = (ep.ep_number ? ep.ep_number + "화. " : "") + (ep.title || "무제");
       document.getElementById("shareContent").textContent = ep.content || "";
     }
 
@@ -687,10 +1111,12 @@
       const saved = localStorage.getItem("ns_last_work");
       currentWorkId = works.some(w => w.id === saved) ? saved : works[0].id;
       sel.value = currentWorkId;
+      selectedMsId = null;
       await loadWorkData();
     }
     async function selectWork(id) {
       currentWorkId = id;
+      selectedMsId = null;
       localStorage.setItem("ns_last_work", id);
       await loadWorkData();
     }
@@ -707,6 +1133,7 @@
       episodes = e.data || [];
       relations = r.data || [];
       updateFactionFilter();
+      updateLoreCatFilter();
       renderChars();
       renderLore();
       renderManuscripts();
@@ -719,7 +1146,7 @@
       document.getElementById("workModalTitle").textContent = w ? "작품 정보 수정" : "새 작품 등록";
       document.getElementById("workId").value = w ? w.id : "";
       document.getElementById("workTitle").value = w ? w.title : "";
-      document.getElementById("workGenre").value = w ? (w.genre || "") : "무협";
+      document.getElementById("workGenre").value = w ? (w.genre || "") : "";
       document.getElementById("workSynopsis").value = w ? (w.synopsis || "") : "";
       document.getElementById("workDelBtn").classList.toggle("hidden", !w);
       openModal("workModal");
@@ -730,7 +1157,7 @@
       if (!title) return alert("작품 제목을 입력하세요.");
       const payload = {
         title,
-        genre: document.getElementById("workGenre").value.trim(),
+        genre: document.getElementById("workGenre").value.trim() || "자유장르",
         synopsis: document.getElementById("workSynopsis").value.trim()
       };
       const res = id
@@ -759,12 +1186,12 @@
       if (name === "board") renderBoard();
     }
 
-    /* 인물 도감 */
+    /* 탭 1: 인물 설정 */
     function updateFactionFilter() {
       const sel = document.getElementById("charFactionFilter");
       const prev = sel.value;
       const set = [...new Set(chars.map(c => c.faction).filter(Boolean))];
-      sel.innerHTML = `<option value="">전체 소속</option>` + set.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("");
+      sel.innerHTML = `<option value="">전체 소속/그룹</option>` + set.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("");
       sel.value = prev;
     }
     function renderChars() {
@@ -773,10 +1200,11 @@
       const filtered = chars.filter(c => {
         if (fac && c.faction !== fac) return false;
         if (!q) return true;
-        return [c.name, c.alias, c.faction, c.role, c.martial_arts, c.appearance_personality].join(" ").toLowerCase().includes(q);
+        return [c.name, c.alias, c.faction, c.role, c.martial_arts, c.age_note, c.appearance_personality].join(" ").toLowerCase().includes(q);
       });
+      document.getElementById("charCount").textContent = `총 ${filtered.length}명`;
       const grid = document.getElementById("charGrid");
-      if (!filtered.length) return grid.innerHTML = `<div class="empty">등록된 인물이 없습니다.</div>`;
+      if (!filtered.length) return grid.innerHTML = `<div class="empty">등록된 인물이 없습니다. 우측 상단 <b>+ 인물 등록</b> 버튼으로 추가해 보세요.</div>`;
       grid.innerHTML = filtered.map(c => {
         const stCls = c.status === "사망" ? "badge-red" : (c.status === "생존" ? "badge-green" : "badge-gray");
         return `
@@ -784,23 +1212,23 @@
             <div class="card-head">
               <div>
                 ${c.faction ? `<span class="badge">${esc(c.faction)}</span> ` : ""}
-                <span class="badge ${stCls}">${esc(c.status || "생존")}</span>
+                ${c.status ? `<span class="badge ${stCls}">${esc(c.status)}</span>` : ""}
                 <div class="card-title" style="margin-top:6px;">${esc(c.name)} ${c.alias ? `<span style="font-size:0.84rem; color:var(--sub); font-weight:500;">(${esc(c.alias)})</span>` : ""}</div>
                 <div class="card-meta">${[c.role, c.age_note].filter(Boolean).map(esc).join(" · ")}</div>
               </div>
               <div class="card-actions">
                 <button class="btn btn-light btn-sm" onclick="openCharModal('${c.id}')">수정</button>
-                <button class="btn btn-danger btn-sm" onclick="deleteChar('${c.id}')">삭제</button>
+                <button class="btn btn-danger-soft btn-sm" onclick="deleteChar('${c.id}')">삭제</button>
               </div>
             </div>
-            ${c.martial_arts ? `<div class="card-text"><b>무공/능력:</b> ${esc(c.martial_arts)}</div>` : ""}
+            ${c.martial_arts ? `<div class="card-text"><b>능력/특징:</b> ${esc(c.martial_arts)}</div>` : ""}
             ${c.appearance_personality ? `<div class="card-text">${esc(c.appearance_personality)}</div>` : ""}
           </div>`;
       }).join("");
     }
     function openCharModal(id = null) {
       const c = id ? chars.find(x => x.id === id) : null;
-      document.getElementById("charModalTitle").textContent = c ? "인물 수정" : "인물 등록";
+      document.getElementById("charModalTitle").textContent = c ? "인물 설정 수정" : "인물 등록";
       document.getElementById("charId").value = c ? c.id : "";
       document.getElementById("charName").value = c ? c.name : "";
       document.getElementById("charAlias").value = c ? (c.alias || "") : "";
@@ -822,7 +1250,7 @@
         alias: document.getElementById("charAlias").value.trim(),
         faction: document.getElementById("charFaction").value.trim(),
         role: document.getElementById("charRole").value.trim(),
-        status: document.getElementById("charStatus").value,
+        status: document.getElementById("charStatus").value.trim() || "생존",
         age_note: document.getElementById("charAge").value.trim(),
         martial_arts: document.getElementById("charArts").value.trim(),
         appearance_personality: document.getElementById("charDesc").value.trim()
@@ -845,17 +1273,25 @@
       await loadWorkData();
     }
 
-    /* 무공 · 설정 사전 */
+    /* 탭 2: 설정 (범용 · 분류 자동 필터) */
+    function updateLoreCatFilter() {
+      const sel = document.getElementById("loreCatFilter");
+      const prev = sel.value;
+      const cats = [...new Set(lores.map(l => l.category).filter(Boolean))];
+      sel.innerHTML = `<option value="">전체 분류</option>` + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      sel.value = prev;
+    }
     function renderLore() {
       const q = document.getElementById("loreSearch").value.trim().toLowerCase();
       const cat = document.getElementById("loreCatFilter").value;
       const filtered = lores.filter(l => {
         if (cat && l.category !== cat) return false;
         if (!q) return true;
-        return [l.title, l.hanja, l.faction, l.techniques, l.description].join(" ").toLowerCase().includes(q);
+        return [l.category, l.title, l.hanja, l.faction, l.techniques, l.description].join(" ").toLowerCase().includes(q);
       });
+      document.getElementById("loreCount").textContent = `총 ${filtered.length}건`;
       const grid = document.getElementById("loreGrid");
-      if (!filtered.length) return grid.innerHTML = `<div class="empty">등록된 설정이 없습니다.</div>`;
+      if (!filtered.length) return grid.innerHTML = `<div class="empty">등록된 설정이 없습니다. 우측 상단 <b>+ 설정 등록</b>으로 세계관·아이템·능력 등을 자유롭게 정리해 보세요.</div>`;
       grid.innerHTML = filtered.map(l => `
         <div class="card">
           <div class="card-head">
@@ -866,10 +1302,10 @@
             </div>
             <div class="card-actions">
               <button class="btn btn-light btn-sm" onclick="openLoreModal('${l.id}')">수정</button>
-              <button class="btn btn-danger btn-sm" onclick="deleteLore('${l.id}')">삭제</button>
+              <button class="btn btn-danger-soft btn-sm" onclick="deleteLore('${l.id}')">삭제</button>
             </div>
           </div>
-          ${l.techniques ? `<div class="card-text"><b>세부/초식:</b>\n${esc(l.techniques)}</div>` : ""}
+          ${l.techniques ? `<div class="card-text"><b>핵심 항목:</b>\n${esc(l.techniques)}</div>` : ""}
           ${l.description ? `<div class="card-text">${esc(l.description)}</div>` : ""}
         </div>`).join("");
     }
@@ -877,7 +1313,7 @@
       const l = id ? lores.find(x => x.id === id) : null;
       document.getElementById("loreModalTitle").textContent = l ? "설정 수정" : "설정 등록";
       document.getElementById("loreId").value = l ? l.id : "";
-      document.getElementById("loreCategory").value = l ? l.category : "검법/무공";
+      document.getElementById("loreCategory").value = l ? l.category : "세계관";
       document.getElementById("loreFaction").value = l ? (l.faction || "") : "";
       document.getElementById("loreTitle").value = l ? l.title : "";
       document.getElementById("loreHanja").value = l ? (l.hanja || "") : "";
@@ -887,11 +1323,12 @@
     }
     async function saveLore() {
       const id = document.getElementById("loreId").value;
+      const category = document.getElementById("loreCategory").value.trim() || "기타";
       const title = document.getElementById("loreTitle").value.trim();
-      if (!title) return alert("항목명을 입력하세요.");
+      if (!title) return alert("설정 제목을 입력하세요.");
       const payload = {
         work_id: currentWorkId,
-        category: document.getElementById("loreCategory").value,
+        category,
         faction: document.getElementById("loreFaction").value.trim(),
         title,
         hanja: document.getElementById("loreHanja").value.trim(),
@@ -912,38 +1349,92 @@
       await loadWorkData();
     }
 
-    /* 과거 원고 & 에피소드/복선 */
+    /* 탭 3: 원고 (원본 2단 분할 레이아웃 + 문피아 기준 + 모바일 보기 + PDF/워드) */
     function renderManuscripts() {
       const q = document.getElementById("msSearch").value.trim().toLowerCase();
       const list = episodes.filter(e => e.ep_type === "manuscript").filter(e => {
         if (!q) return true;
         return [e.ep_number, e.title, e.summary, e.content].join(" ").toLowerCase().includes(q);
       });
-      const el = document.getElementById("msList");
-      if (!list.length) return el.innerHTML = `<div class="empty">등록된 원고가 없습니다.</div>`;
-      el.innerHTML = list.map(e => `
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <span class="badge">${e.ep_number ? e.ep_number + "화" : "회차 미지정"}</span>
-              ${e.is_shared ? `<span class="badge badge-green">공유중</span>` : ""}
-              <div class="card-title" style="margin-top:6px;">${esc(e.title)}</div>
-              ${e.summary ? `<div class="card-meta">${esc(e.summary)}</div>` : ""}
+      document.getElementById("msCount").textContent = `총 ${list.length}화`;
+
+      const sidebar = document.getElementById("msSidebar");
+      const viewer = document.getElementById("msViewer");
+
+      if (!list.length) {
+        selectedMsId = null;
+        document.getElementById("msSplit").classList.remove("mobile-reading");
+        sidebar.innerHTML = `<div class="empty">등록된 원고가 없습니다.</div>`;
+        viewer.innerHTML = `<div style="margin:auto; text-align:center; color:var(--sub); font-size:0.9rem;">우측 상단 <b>+ 회차 등록</b> 버튼으로 첫 원고를 등록해 보세요.</div>`;
+        return;
+      }
+
+      if (!selectedMsId || !list.some(e => e.id === selectedMsId)) {
+        selectedMsId = list[0].id;
+      }
+
+      sidebar.innerHTML = list.map(e => {
+        const st = getMunpiaStats(e.content);
+        const epTitle = (e.ep_number ? e.ep_number + "화. " : "") + (e.title || "무제");
+        return `
+          <div class="ms-item ${e.id === selectedMsId ? "active" : ""}" onclick="selectManuscript('${e.id}')">
+            <div class="ms-item-top">
+              <div class="ms-item-title">${e.is_shared ? "🔗 " : ""}${esc(epTitle)}</div>
+              <div class="ms-item-stat">${st.pages}쪽 · ${st.chars.toLocaleString()}자</div>
             </div>
-            <div class="card-actions" style="flex-wrap:wrap; justify-content:flex-end;">
-              <button class="btn btn-outline btn-sm" onclick="toggleMsBody('${e.id}')">본문 펼치기</button>
-              <button class="btn btn-outline btn-sm" onclick="toggleShare('${e.id}', ${!e.is_shared})">${e.is_shared ? "공유 끄기" : "공유 켜기"}</button>
-              ${e.is_shared ? `<button class="btn btn-primary btn-sm" onclick="copyShareLink('${e.share_token}')">링크 복사</button>` : ""}
-              <button class="btn btn-light btn-sm" onclick="openEpModal('manuscript', '${e.id}')">수정</button>
-              <button class="btn btn-danger btn-sm" onclick="deleteEp('${e.id}')">삭제</button>
-            </div>
+            ${e.summary ? `<div class="ms-item-sum">${esc(e.summary)}</div>` : ""}
+          </div>`;
+      }).join("");
+
+      const active = list.find(e => e.id === selectedMsId) || list[0];
+      renderManuscriptViewer(active);
+    }
+
+    function selectManuscript(id) {
+      selectedMsId = id;
+      renderManuscripts();
+      if (window.innerWidth <= 820) {
+        document.getElementById("msSplit").classList.add("mobile-reading");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    function closeMobileReading() {
+      document.getElementById("msSplit").classList.remove("mobile-reading");
+    }
+
+    function renderManuscriptViewer(e) {
+      const viewer = document.getElementById("msViewer");
+      if (!e) return;
+      const st = getMunpiaStats(e.content);
+      const epTitle = (e.ep_number ? e.ep_number + "화. " : "") + (e.title || "무제");
+
+      const shareBtns = e.is_shared
+        ? `<button class="btn btn-amber btn-sm" onclick="copyShareLink('${e.share_token}')">🔗 공유링크 복사</button>
+           <button class="btn btn-amber-soft btn-sm" onclick="toggleShare('${e.id}', false)">해제</button>`
+        : `<button class="btn btn-amber-soft btn-sm" onclick="toggleShare('${e.id}', true)">🔗 공유링크 생성</button>`;
+
+      viewer.innerHTML = `
+        <button class="btn btn-light btn-sm mobile-back-btn" onclick="closeMobileReading()">← 회차 목록으로</button>
+        <div class="ms-viewer-head">
+          <div class="ms-viewer-title-row">
+            <h2 class="ms-viewer-title">${esc(epTitle)}</h2>
+            <span class="munpia-pill">문피아 기준 ${st.pages}쪽 · ${st.chars.toLocaleString()}자</span>
           </div>
-          <div id="ms-body-${e.id}" class="ep-content ${q ? "" : "hidden"}">${esc(e.content || "(본문 없음)")}</div>
-        </div>`).join("");
+          <div class="ms-viewer-actions">
+            <button class="btn btn-indigo btn-sm" onclick="openMobilePreview('${e.id}')">📱 모바일 보기</button>
+            ${shareBtns}
+            <button class="btn btn-pdf btn-sm" onclick="exportPDF('${e.id}')">📄 PDF</button>
+            <button class="btn btn-word btn-sm" onclick="exportWord('${e.id}')">📄 워드</button>
+            <button class="btn btn-light btn-sm" onclick="openEpModal('manuscript', '${e.id}')">수정</button>
+            <button class="btn btn-danger-soft btn-sm" onclick="deleteEp('${e.id}')">삭제</button>
+          </div>
+        </div>
+        ${e.summary ? `<div class="ms-summary-pill">📌 ${esc(e.summary)}</div>` : ""}
+        <div class="ms-body">${esc(e.content || "(등록된 본문이 없습니다)")}</div>
+      `;
     }
-    function toggleMsBody(id) {
-      document.getElementById("ms-body-" + id).classList.toggle("hidden");
-    }
+
     async function toggleShare(id, nextState) {
       const { error } = await sb.from("novel_episodes").update({ is_shared: nextState }).eq("id", id);
       if (error) return alert("공유 상태 변경 실패: " + error.message);
@@ -951,9 +1442,81 @@
     }
     function copyShareLink(token) {
       const url = location.origin + location.pathname + "?share=" + token;
-      navigator.clipboard.writeText(url).then(() => alert("읽기 전용 공유 링크가 복사되었습니다.\n" + url));
+      navigator.clipboard.writeText(url).then(() => {
+        alert("복사 방지 공유 링크가 복사되었습니다.\n" + url);
+      }).catch(() => {
+        prompt("아래 공유 링크를 복사해 전달하세요:", url);
+      });
     }
 
+    /* 📱 모바일 보기 팝업 */
+    function openMobilePreview(id) {
+      const e = episodes.find(x => x.id === id);
+      if (!e) return;
+      const st = getMunpiaStats(e.content);
+      const epTitle = (e.ep_number ? e.ep_number + "화. " : "") + (e.title || "무제");
+      document.getElementById("mpStats").textContent = `${st.pages}쪽 · ${st.chars.toLocaleString()}자`;
+      const bodyEl = document.getElementById("phoneBody");
+      bodyEl.innerHTML = `<div style="font-weight:800; font-size:1.05em; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid rgba(148,163,184,0.25);">${esc(epTitle)}</div>${esc(e.content || "")}`;
+      bodyEl.style.fontSize = phoneFontSize + "px";
+      bodyEl.scrollTop = 0;
+      openModal("mobilePreviewModal");
+    }
+    function setPhoneTheme(theme) {
+      const scr = document.getElementById("phoneScreen");
+      scr.className = "phone-screen phone-theme-" + theme;
+    }
+    function changePhoneFont(delta) {
+      phoneFontSize = Math.min(21, Math.max(12, phoneFontSize + delta));
+      document.getElementById("phoneBody").style.fontSize = phoneFontSize + "px";
+    }
+
+    /* 📄 PDF / 워드 내보내기 */
+    function exportPDF(id) {
+      const e = episodes.find(x => x.id === id);
+      const w = works.find(x => x.id === currentWorkId);
+      if (!e) return;
+      const titleStr = (e.ep_number ? e.ep_number + "화. " : "") + (e.title || "무제");
+      const win = window.open("", "_blank");
+      if (!win) return alert("팝업 차단을 해제한 뒤 다시 시도해 주세요.");
+      win.document.write(`
+        <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(titleStr)}</title>
+        <style>
+          body { font-family: "맑은 고딕", sans-serif; max-width: 720px; margin: 40px auto; padding: 0 24px; color: #111; line-height: 1.9; }
+          .work { color: #64748b; font-size: 10pt; margin-bottom: 4px; }
+          h1 { font-size: 16pt; border-bottom: 1.5px solid #1e293b; padding-bottom: 8px; margin-bottom: 22px; }
+          .content { white-space: pre-wrap; font-size: 11pt; }
+        </style></head><body>
+          <div class="work">${esc(w ? w.title : "")}</div>
+          <h1>${esc(titleStr)}</h1>
+          <div class="content">${esc(e.content || "")}</div>
+          <script>window.onload = function(){ window.print(); };<\/script>
+        </body></html>`);
+      win.document.close();
+    }
+
+    function exportWord(id) {
+      const e = episodes.find(x => x.id === id);
+      const w = works.find(x => x.id === currentWorkId);
+      if (!e) return;
+      const titleStr = (e.ep_number ? e.ep_number + "화. " : "") + (e.title || "무제");
+      const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+        <head><meta charset='utf-8'><title>${esc(titleStr)}</title></head>
+        <body style="font-family:'맑은 고딕',sans-serif; line-height:1.85;">
+          <p style="color:#666; font-size:10pt;">${esc(w ? w.title : "")}</p>
+          <h2 style="border-bottom:1px solid #333; padding-bottom:6px;">${esc(titleStr)}</h2>
+          <div style="white-space:pre-line; font-size:11pt;">${esc(e.content || "")}</div>
+        </body></html>`;
+      const blob = new Blob(["\ufeff", html], { type: "application/msword" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${titleStr}.doc`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /* 탭 4: 에피소드 · 복선 */
     function renderPlans() {
       const q = document.getElementById("planSearch").value.trim().toLowerCase();
       const st = document.getElementById("planStatusFilter").value;
@@ -963,6 +1526,7 @@
         if (!q) return true;
         return [e.ep_number, e.title, e.summary].join(" ").toLowerCase().includes(q);
       });
+      document.getElementById("planCount").textContent = `총 ${list.length}건`;
       const el = document.getElementById("planList");
       if (!list.length) return el.innerHTML = `<div class="empty">등록된 에피소드/복선 메모가 없습니다.</div>`;
       el.innerHTML = list.map(e => `
@@ -979,7 +1543,7 @@
             </div>
             <div class="card-actions">
               <button class="btn btn-light btn-sm" onclick="openEpModal('plan', '${e.id}')">수정</button>
-              <button class="btn btn-danger btn-sm" onclick="deleteEp('${e.id}')">삭제</button>
+              <button class="btn btn-danger-soft btn-sm" onclick="deleteEp('${e.id}')">삭제</button>
             </div>
           </div>
         </div>`).join("");
@@ -989,17 +1553,23 @@
       if (error) return alert("상태 변경 실패: " + error.message);
       await loadWorkData();
     }
+
+    function updateLiveEpCount() {
+      const st = getMunpiaStats(document.getElementById("epContent").value);
+      document.getElementById("epLiveCount").textContent = `문피아 기준 ${st.pages}쪽 · ${st.chars.toLocaleString()}자`;
+    }
     function openEpModal(type, id = null) {
       const e = id ? episodes.find(x => x.id === id) : null;
       document.getElementById("epType").value = type;
       document.getElementById("epId").value = e ? e.id : "";
       document.getElementById("epModalTitle").textContent =
-        type === "manuscript" ? (e ? "원고 수정" : "과거 원고 등록") : (e ? "에피소드/복선 수정" : "에피소드/복선 추가");
+        type === "manuscript" ? (e ? "회차 원고 수정" : "회차 등록") : (e ? "에피소드/복선 수정" : "에피소드/복선 추가");
       document.getElementById("epNumber").value = e && e.ep_number != null ? e.ep_number : "";
       document.getElementById("epTitle").value = e ? (e.title || "") : "";
       document.getElementById("epSummary").value = e ? (e.summary || "") : "";
       document.getElementById("epContent").value = e ? (e.content || "") : "";
       document.getElementById("epContentField").classList.toggle("hidden", type !== "manuscript");
+      if (type === "manuscript") updateLiveEpCount();
       openModal("epModal");
     }
     async function saveEp() {
@@ -1016,21 +1586,23 @@
         summary: document.getElementById("epSummary").value.trim(),
         content: ep_type === "manuscript" ? document.getElementById("epContent").value : null
       };
-      const { error } = id
+      const res = id
         ? await sb.from("novel_episodes").update(payload).eq("id", id)
-        : await sb.from("novel_episodes").insert([payload]);
-      if (error) return alert("저장 실패: " + error.message);
+        : await sb.from("novel_episodes").insert([payload]).select().single();
+      if (res.error) return alert("저장 실패: " + res.error.message);
+      if (!id && res.data && ep_type === "manuscript") selectedMsId = res.data.id;
       closeModal("epModal");
       await loadWorkData();
     }
     async function deleteEp(id) {
-      if (!confirm("삭제하시겠습니까?")) return;
+      if (!confirm("정말 삭제하시겠습니까?")) return;
       const { error } = await sb.from("novel_episodes").delete().eq("id", id);
       if (error) return alert("삭제 실패: " + error.message);
+      if (selectedMsId === id) selectedMsId = null;
       await loadWorkData();
     }
 
-    /* 프리보드 인물 관계도 */
+    /* 탭 5: 프리보드 관계도 */
     function renderBoard() {
       const opts = chars.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
       document.getElementById("relSource").innerHTML = opts || `<option value="">인물 없음</option>`;
@@ -1044,7 +1616,7 @@
         div.style.left = (c.board_x || 80) + "px";
         div.style.top = (c.board_y || 80) + "px";
         div.innerHTML = `
-          <div class="node-faction">${esc(c.faction || "무소속")}</div>
+          <div class="node-faction">${esc(c.faction || "그룹 없음")}</div>
           <div class="node-name">${esc(c.name)}</div>
           <div class="node-role">${esc(c.role || "")}</div>`;
         bindDrag(div, c);
