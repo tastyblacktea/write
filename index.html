@@ -99,7 +99,7 @@
     .msg-err { color: var(--danger); font-size: 0.82rem; margin: 8px 0; display: none; }
     .msg-ok { color: var(--emerald); font-size: 0.82rem; margin: 8px 0; display: none; }
 
-    /* 상단 헤더 + 밑줄 네비게이션 (원본 스타일) */
+    /* 상단 헤더 + 밑줄 네비게이션 */
     header {
       background: var(--card);
       border-bottom: 1px solid var(--border);
@@ -150,7 +150,7 @@
     /* 메인 컨테이너 */
     main { max-width: 1280px; margin: 0 auto; padding: 20px 20px 60px; }
 
-    /* 상단 검색 바 (원본 스타일) */
+    /* 상단 검색 바 */
     .search-bar-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -176,7 +176,7 @@
     .search-bar-left select { width: auto; min-width: 130px; }
     .count-label { font-size: 0.83rem; color: var(--sub); font-weight: 500; }
 
-    /* 카드 그리드 (인물 / 설정) */
+    /* 카드 그리드 */
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
@@ -210,7 +210,7 @@
     .card-text { font-size: 0.86rem; color: #334155; white-space: pre-wrap; word-break: break-word; }
     .card-actions { display: flex; gap: 5px; flex-shrink: 0; }
 
-    /* 원고 탭: 원본 2단 좌우 분할 레이아웃 */
+    /* 원고 탭: 2단 좌우 분할 레이아웃 */
     .ms-split {
       display: grid;
       grid-template-columns: 310px minmax(0, 1fr);
@@ -419,7 +419,7 @@
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
-    /* 📱 모바일 보기 미리보기 팝업 (스마트폰 프레임) */
+    /* 📱 모바일 보기 미리보기 팝업 */
     .phone-frame {
       background: #0f172a;
       border-radius: 2.4rem;
@@ -557,7 +557,6 @@
     .copy-toast.show { opacity: 1; }
     .print-blocked-msg { display: none; }
 
-    /* 공유 뷰어 인쇄 차단 */
     @media print {
       body.share-protected #shareView .reader-toolbar,
       body.share-protected #shareView .reader-wrap { display: none !important; }
@@ -651,6 +650,11 @@
       <div class="msg-err" id="authErr"></div>
       <div class="msg-ok" id="authOk"></div>
       <button class="btn btn-indigo" style="width:100%; margin-top:6px;" id="authSubmitBtn" onclick="submitAuth()">로그인</button>
+      <div style="margin-top: 12px; text-align: center;">
+        <button type="button" class="btn btn-light btn-sm" onclick="openResetRequest()">
+          비밀번호 찾기 (재설정 메일 발송)
+        </button>
+      </div>
     </div>
   </div>
 
@@ -685,7 +689,7 @@
       </div>
 
       <div id="workspace" class="hidden">
-        <!-- 탭 1: 인물 설정 (범용 장르) -->
+        <!-- 탭 1: 인물 설정 -->
         <section id="sec-chars">
           <div class="search-bar-card">
             <div class="search-bar-left">
@@ -698,7 +702,7 @@
           <div class="grid" id="charGrid"></div>
         </section>
 
-        <!-- 탭 2: 설정 (범용 · 분류 자유 입력) -->
+        <!-- 탭 2: 설정 -->
         <section id="sec-lore" class="hidden">
           <div class="search-bar-card">
             <div class="search-bar-left">
@@ -711,7 +715,7 @@
           <div class="grid" id="loreGrid"></div>
         </section>
 
-        <!-- 탭 3: 원고 (원본 2단 좌우 분할 레이아웃) -->
+        <!-- 탭 3: 원고 -->
         <section id="sec-manuscripts" class="hidden">
           <div class="search-bar-card">
             <div class="search-bar-left">
@@ -862,7 +866,7 @@
     </div>
   </div>
 
-  <!-- 모달: 설정 (범용) -->
+  <!-- 모달: 설정 -->
   <div class="modal-bg" id="loreModal">
     <div class="modal">
       <h2 id="loreModalTitle">설정 등록</h2>
@@ -921,10 +925,22 @@
     </div>
   </div>
 
+  <!-- 모달: 새 비밀번호 설정 (메일 재설정 링크 클릭 시 열림) -->
+  <div class="modal-bg" id="newPwModal">
+    <div class="modal" style="max-width: 380px;">
+      <h2>새 비밀번호 설정</h2>
+      <div class="field">
+        <label>새 비밀번호 (6자 이상)</label>
+        <input type="password" id="newPasswordInput" placeholder="새 비밀번호 입력" onkeyup="if(event.key==='Enter') submitNewPassword()" />
+      </div>
+      <div class="msg-err" id="newPwErr"></div>
+      <div class="modal-actions">
+        <button class="btn btn-indigo" id="newPwSubmitBtn" onclick="submitNewPassword()">비밀번호 변경</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    // ========================================================
-    // [필수 입력] 지인용 Supabase Project URL과 anon key 입력
-    // ========================================================
     const SUPABASE_URL = "https://mevxuvjvtltzlwgiyjns.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_ARRKcnW7MkeEYv6Ih_1jMw_vx70_f1X";
 
@@ -938,6 +954,7 @@
     let phoneFontSize = 15;
     let shareFontSize = 16;
     let toastTimer = null;
+    let isPasswordRecovery = false;
 
     function esc(s) {
       return String(s || "")
@@ -945,13 +962,24 @@
         .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
     }
 
-    // 문피아 기준 쪽수·글자수 계산 (공백 포함 약 500자 = 1쪽)
     function getMunpiaStats(text) {
       const clean = String(text || "");
       const charsCount = clean.length;
       const pages = charsCount > 0 ? Math.ceil(charsCount / 500) : 0;
       return { pages, chars: charsCount };
     }
+
+    // 메일 재설정 링크로 진입 시 PASSWORD_RECOVERY 이벤트를 먼저 감지
+    sb.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        isPasswordRecovery = true;
+        document.getElementById("authView").classList.add("hidden");
+        document.getElementById("appView").classList.add("hidden");
+        document.getElementById("newPwErr").style.display = "none";
+        document.getElementById("newPasswordInput").value = "";
+        openModal("newPwModal");
+      }
+    });
 
     async function init() {
       const shareToken = new URLSearchParams(location.search).get("share");
@@ -960,17 +988,68 @@
         await loadSharedEpisode(shareToken);
         return;
       }
-      if (SUPABASE_URL.includes("여기에_") || SUPABASE_ANON_KEY.includes("여기에_")) {
-        document.getElementById("authView").classList.remove("hidden");
-        showAuthMsg("err", "index.html 코드 하단의 SUPABASE_URL과 SUPABASE_ANON_KEY를 먼저 입력해 주세요.");
+
+      const hash = window.location.hash || "";
+      if (hash.includes("type=recovery")) {
+        isPasswordRecovery = true;
+        document.getElementById("authView").classList.add("hidden");
+        document.getElementById("appView").classList.add("hidden");
+        openModal("newPwModal");
         return;
       }
+
       const { data: { session } } = await sb.auth.getSession();
+      if (isPasswordRecovery) return;
+
       if (session) {
         currentUser = session.user;
         enterApp();
       } else {
         document.getElementById("authView").classList.remove("hidden");
+      }
+    }
+
+    /* 비밀번호 찾기 & 재설정 */
+    async function openResetRequest() {
+      const emailInput = document.getElementById("authEmail");
+      const email = (emailInput ? emailInput.value.trim() : "") || prompt("가입하신 이메일 주소를 입력하세요:");
+      if (!email) return;
+
+      const redirectTo = window.location.origin + window.location.pathname;
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) {
+        showAuthMsg("err", "재설정 메일 발송 실패: " + error.message);
+      } else {
+        showAuthMsg("ok", `${email} 주소로 비밀번호 재설정 메일을 보냈습니다. 메일함(스팸함 포함)에서 링크를 눌러 새 비밀번호를 설정해 주세요.`);
+      }
+    }
+
+    async function submitNewPassword() {
+      const newPassword = document.getElementById("newPasswordInput").value;
+      const errEl = document.getElementById("newPwErr");
+      const btn = document.getElementById("newPwSubmitBtn");
+
+      if (!newPassword || newPassword.length < 6) {
+        errEl.textContent = "6자 이상 비밀번호를 입력해 주세요.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "변경 중...";
+      const { error } = await sb.auth.updateUser({ password: newPassword });
+      btn.disabled = false;
+      btn.textContent = "비밀번호 변경";
+
+      if (error) {
+        errEl.textContent = "변경 실패: " + error.message;
+        errEl.style.display = "block";
+      } else {
+        alert("비밀번호가 변경되었습니다. 새 비밀번호로 로그인해 주세요.");
+        isPasswordRecovery = false;
+        closeModal("newPwModal");
+        await sb.auth.signOut();
+        window.location.href = window.location.origin + window.location.pathname;
       }
     }
 
@@ -1273,7 +1352,7 @@
       await loadWorkData();
     }
 
-    /* 탭 2: 설정 (범용 · 분류 자동 필터) */
+    /* 탭 2: 설정 */
     function updateLoreCatFilter() {
       const sel = document.getElementById("loreCatFilter");
       const prev = sel.value;
@@ -1349,7 +1428,7 @@
       await loadWorkData();
     }
 
-    /* 탭 3: 원고 (원본 2단 분할 레이아웃 + 문피아 기준 + 모바일 보기 + PDF/워드) */
+    /* 탭 3: 원고 */
     function renderManuscripts() {
       const q = document.getElementById("msSearch").value.trim().toLowerCase();
       const list = episodes.filter(e => e.ep_type === "manuscript").filter(e => {
