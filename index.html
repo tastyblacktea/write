@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Novel Studio | 웹소설 집필 설정집</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --sub: #64748b;
+      --accent: #3b5bdb;
+      --accent-soft: #eef2ff;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --ok: #16a34a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "맑은 고딕", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    /* 공통 버튼/입력 */
+    .btn {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-light { background: #e2e8f0; color: #334155; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { resize: vertical; min-height: 90px; }
+
+    /* 인증 화면 */
+    .auth-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 26px;
+      width: 100%;
+      max-width: 390px;
+      box-shadow: 0 8px 24px rgba(15,23,42,0.06);
+    }
+    .auth-card h1 { font-size: 1.4rem; margin-bottom: 6px; text-align: center; }
+    .auth-sub { font-size: 0.86rem; color: var(--sub); text-align: center; margin-bottom: 20px; }
+    .auth-tabs { display: flex; gap: 6px; margin-bottom: 18px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
+    .auth-tab {
+      flex: 1; padding: 8px; border: none; background: transparent;
+      border-radius: 7px; font-weight: 600; font-size: 0.88rem; cursor: pointer; color: var(--sub);
+    }
+    .auth-tab.active { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .msg-err { color: var(--danger); font-size: 0.82rem; margin: 8px 0; display: none; }
+    .msg-ok { color: var(--ok); font-size: 0.82rem; margin: 8px 0; display: none; }
+
+    /* 상단 헤더 */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .brand { font-size: 1.1rem; font-weight: 800; color: var(--accent); }
+    .work-select { width: auto; min-width: 180px; max-width: 260px; font-weight: 600; padding: 6px 10px; }
+    .user-row { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--sub); }
+
+    /* 메인 영역 및 탭 */
+    main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      white-space: nowrap;
+      padding: 9px 15px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--sub);
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent-soft); color: var(--accent); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .toolbar-left { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 220px; }
+    .toolbar-left input { max-width: 280px; }
+    .toolbar-left select { width: auto; min-width: 130px; }
+
+    /* 카드 그리드 */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .badge-gray { background: #f1f5f9; color: #475569; }
+    .badge-red { background: #fee2e2; color: var(--danger); }
+    .badge-green { background: #dcfce7; color: #15803d; }
+    .card-title { font-size: 1.04rem; font-weight: 700; }
+    .card-meta { font-size: 0.82rem; color: var(--sub); }
+    .card-text { font-size: 0.86rem; color: #334155; white-space: pre-wrap; word-break: break-word; }
+    .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    /* 원고 & 에피소드 리스트 */
+    .list-stack { display: flex; flex-direction: column; gap: 12px; }
+    .ep-content {
+      margin-top: 10px;
+      padding: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+    .plan-done { opacity: 0.65; }
+    .plan-done .card-title { text-decoration: line-through; }
+
+    /* 프리보드 인물 관계도 */
+    .board-controls {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .board-controls select, .board-controls input[type="text"] { width: auto; min-width: 120px; }
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      background: #ffffff;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: auto;
+    }
+    .board-stage { position: relative; width: 1400px; height: 900px; }
+    .board-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .node-card {
+      position: absolute;
+      width: 148px;
+      padding: 9px 10px;
+      background: #fff;
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      z-index: 2;
+    }
+    .node-card:active { cursor: grabbing; border-color: var(--accent); z-index: 10; }
+    .node-faction { font-size: 0.7rem; color: var(--accent); font-weight: 700; }
+    .node-name { font-size: 0.9rem; font-weight: 700; }
+    .node-role { font-size: 0.74rem; color: var(--sub); }
+    .rel-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .rel-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 999px; padding: 4px 10px; font-size: 0.8rem;
+    }
+    .rel-chip button {
+      border: none; background: transparent; color: var(--danger);
+      font-weight: 700; cursor: pointer; font-size: 0.9rem;
+    }
+
+    /* 모달 */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.5);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      padding: 22px;
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 { font-size: 1.12rem; margin-bottom: 14px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    /* 읽기 전용 공유 뷰어 */
+    .reader-wrap {
+      max-width: 780px;
+      margin: 32px auto;
+      padding: 32px 24px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .reader-work { font-size: 0.86rem; color: var(--accent); font-weight: 700; margin-bottom: 6px; }
+    .reader-title { font-size: 1.5rem; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .reader-body { font-size: 1rem; line-height: 1.9; white-space: pre-wrap; color: #1e293b; }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 44px 16px;
+      background: #fff;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      color: var(--sub);
+      font-size: 0.9rem;
+    }
+    .hidden { display: none !important; }
+    @media (max-width: 600px) {
+      .row-2 { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 0. 읽기 전용 원고 공유 뷰어 (?share=토큰) -->
+  <div id="shareView" class="hidden">
+    <div class="reader-wrap">
+      <div class="reader-work" id="shareWorkTitle"></div>
+      <h1 class="reader-title" id="shareEpTitle">불러오는 중...</h1>
+      <div class="reader-body" id="shareContent"></div>
+    </div>
+  </div>
+
+  <!-- 1. 로그인 / 회원가입 화면 -->
+  <div id="authView" class="auth-wrap hidden">
+    <div class="auth-card">
+      <h1>✍️ Novel Studio</h1>
+      <p class="auth-sub">작품 설정집 · 원고 보관 · 인물 관계도</p>
+      <div class="auth-tabs">
+        <button id="tabLogin" class="auth-tab active" onclick="setAuthMode('login')">로그인</button>
+        <button id="tabSignup" class="auth-tab" onclick="setAuthMode('signup')">회원가입</button>
+      </div>
+      <div class="field">
+        <label>이메일</label>
+        <input type="email" id="authEmail" placeholder="writer@example.com" />
+      </div>
+      <div class="field">
+        <label>비밀번호 (6자 이상)</label>
+        <input type="password" id="authPw" placeholder="비밀번호 입력" onkeyup="if(event.key==='Enter') submitAuth()" />
+      </div>
+      <div class="msg-err" id="authErr"></div>
+      <div class="msg-ok" id="authOk"></div>
+      <button class="btn btn-primary" style="width:100%; margin-top:6px;" id="authSubmitBtn" onclick="submitAuth()">로그인</button>
+    </div>
+  </div>
+
+  <!-- 2. 메인 앱 화면 -->
+  <div id="appView" class="hidden">
+    <header>
+      <div class="header-inner">
+        <div class="brand-row">
+          <span class="brand">✍️ Novel Studio</span>
+          <select id="workSelect" class="work-select" onchange="selectWork(this.value)"></select>
+          <button class="btn btn-primary btn-sm" onclick="openWorkModal()">+ 새 작품</button>
+          <button class="btn btn-outline btn-sm" onclick="openWorkModal(currentWorkId)">작품 관리</button>
+        </div>
+        <div class="user-row">
+          <span id="userEmailLabel"></span>
+          <button class="btn btn-light btn-sm" onclick="doLogout()">로그아웃</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div id="noWorkBox" class="empty hidden">
+        아직 등록된 작품이 없습니다.<br />
+        상단의 <b>+ 새 작품</b> 버튼을 눌러 첫 작품을 등록해 보세요.
+      </div>
+
+      <div id="workspace" class="hidden">
+        <nav class="tabs">
+          <button class="tab-btn active" data-tab="chars" onclick="switchTab('chars')">👤 인물 · 문파</button>
+          <button class="tab-btn" data-tab="lore" onclick="switchTab('lore')">⚔️ 무공 · 설정</button>
+          <button class="tab-btn" data-tab="manuscripts" onclick="switchTab('manuscripts')">📄 과거 원고</button>
+          <button class="tab-btn" data-tab="plans" onclick="switchTab('plans')">📌 에피소드 · 복선</button>
+          <button class="tab-btn" data-tab="board" onclick="switchTab('board')">🕸️ 인물 관계도</button>
+        </nav>
+
+        <!-- 탭 1: 인물 도감 -->
+        <section id="sec-chars">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="text" id="charSearch" placeholder="이름, 별호, 소속, 무공 검색..." oninput="renderChars()" />
+              <select id="charFactionFilter" onchange="renderChars()"><option value="">전체 소속</option></select>
+            </div>
+            <button class="btn btn-primary" onclick="openCharModal()">+ 인물 등록</button>
+          </div>
+          <div class="grid" id="charGrid"></div>
+        </section>
+
+        <!-- 탭 2: 무공 · 설정 -->
+        <section id="sec-lore" class="hidden">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="text" id="loreSearch" placeholder="무공명, 한자, 초식, 내용 검색..." oninput="renderLore()" />
+              <select id="loreCatFilter" onchange="renderLore()">
+                <option value="">전체 분류</option>
+                <option value="심공">심공</option>
+                <option value="검법/무공">검법/무공</option>
+                <option value="경공">경공</option>
+                <option value="기물/영약">기물/영약</option>
+                <option value="지리/세계관">지리/세계관</option>
+                <option value="한자/고증">한자/고증</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" onclick="openLoreModal()">+ 설정 등록</button>
+          </div>
+          <div class="grid" id="loreGrid"></div>
+        </section>
+
+        <!-- 탭 3: 과거 원고 -->
+        <section id="sec-manuscripts" class="hidden">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="text" id="msSearch" placeholder="회차, 제목, 본문 단어 전문 검색..." oninput="renderManuscripts()" />
+            </div>
+            <button class="btn btn-primary" onclick="openEpModal('manuscript')">+ 원고 등록</button>
+          </div>
+          <div class="list-stack" id="msList"></div>
+        </section>
+
+        <!-- 탭 4: 에피소드 · 복선 -->
+        <section id="sec-plans" class="hidden">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="text" id="planSearch" placeholder="에피소드, 복선 검색..." oninput="renderPlans()" />
+              <select id="planStatusFilter" onchange="renderPlans()">
+                <option value="all">전체 보기</option>
+                <option value="open">미회수 / 집필 예정</option>
+                <option value="done">완료 / 회수됨</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" onclick="openEpModal('plan')">+ 에피소드/복선 추가</button>
+          </div>
+          <div class="list-stack" id="planList"></div>
+        </section>
+
+        <!-- 탭 5: 프리보드 관계도 -->
+        <section id="sec-board" class="hidden">
+          <div class="board-controls">
+            <select id="relSource"></select>
+            <span>→</span>
+            <select id="relTarget"></select>
+            <input type="text" id="relLabel" placeholder="관계명 (예: 사제, 적대)" />
+            <select id="relColor">
+              <option value="#2563eb">우호/사제 (파랑)</option>
+              <option value="#dc2626">적대/갈등 (빨강)</option>
+              <option value="#16a34a">혈연/가족 (초록)</option>
+              <option value="#9333ea">애정/특수 (보라)</option>
+              <option value="#64748b">기타/중립 (회색)</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="addRelation()">관계선 연결</button>
+            <span style="font-size:0.78rem; color:var(--sub);">카드를 드래그하면 위치가 자동 저장됩니다.</span>
+          </div>
+          <div class="board-wrap">
+            <div class="board-stage" id="boardStage">
+              <svg class="board-svg" id="boardSvg"></svg>
+              <div id="boardNodes"></div>
+            </div>
+          </div>
+          <div class="rel-chips" id="relChips"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- 모달: 작품 -->
+  <div class="modal-bg" id="workModal">
+    <div class="modal">
+      <h2 id="workModalTitle">새 작품 등록</h2>
+      <input type="hidden" id="workId" />
+      <div class="field"><label>작품 제목 *</label><input type="text" id="workTitle" /></div>
+      <div class="field"><label>장르</label><input type="text" id="workGenre" placeholder="무협, 판타지, 현대물 등" /></div>
+      <div class="field"><label>시놉시스 / 메모</label><textarea id="workSynopsis"></textarea></div>
+      <div class="modal-actions">
+        <button class="btn btn-danger hidden" id="workDelBtn" onclick="deleteWork()" style="margin-right:auto;">작품 삭제</button>
+        <button class="btn btn-light" onclick="closeModal('workModal')">취소</button>
+        <button class="btn btn-primary" onclick="saveWork()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 인물 -->
+  <div class="modal-bg" id="charModal">
+    <div class="modal">
+      <h2 id="charModalTitle">인물 등록</h2>
+      <input type="hidden" id="charId" />
+      <div class="row-2">
+        <div class="field"><label>이름 *</label><input type="text" id="charName" /></div>
+        <div class="field"><label>별호 / 한자</label><input type="text" id="charAlias" /></div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label>소속 문파 / 세력</label><input type="text" id="charFaction" /></div>
+        <div class="field"><label>직책 / 배분</label><input type="text" id="charRole" /></div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label>상태</label>
+          <select id="charStatus">
+            <option value="생존">생존</option>
+            <option value="사망">사망</option>
+            <option value="행방불명">행방불명</option>
+            <option value="미등장">미등장</option>
+          </select>
+        </div>
+        <div class="field"><label>기준 회차별 나이</label><input type="text" id="charAge" placeholder="예: 1화 18세" /></div>
+      </div>
+      <div class="field"><label>보유 무공 / 능력</label><input type="text" id="charArts" /></div>
+      <div class="field"><label>외모 · 성격 · 특징</label><textarea id="charDesc"></textarea></div>
+      <div class="modal-actions">
+        <button class="btn btn-light" onclick="closeModal('charModal')">취소</button>
+        <button class="btn btn-primary" onclick="saveChar()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 무공/설정 -->
+  <div class="modal-bg" id="loreModal">
+    <div class="modal">
+      <h2 id="loreModalTitle">설정 등록</h2>
+      <input type="hidden" id="loreId" />
+      <div class="row-2">
+        <div class="field"><label>분류</label>
+          <select id="loreCategory">
+            <option value="심공">심공</option>
+            <option value="검법/무공">검법/무공</option>
+            <option value="경공">경공</option>
+            <option value="기물/영약">기물/영약</option>
+            <option value="지리/세계관">지리/세계관</option>
+            <option value="한자/고증">한자/고증</option>
+          </select>
+        </div>
+        <div class="field"><label>관련 소속 / 문파</label><input type="text" id="loreFaction" placeholder="공통 또는 소속명" /></div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label>항목명 *</label><input type="text" id="loreTitle" /></div>
+        <div class="field"><label>한자 / 원어</label><input type="text" id="loreHanja" /></div>
+      </div>
+      <div class="field"><label>초식 / 세부 목록</label><textarea id="loreTech" style="min-height:70px;"></textarea></div>
+      <div class="field"><label>상세 원리 / 설명</label><textarea id="loreDesc"></textarea></div>
+      <div class="modal-actions">
+        <button class="btn btn-light" onclick="closeModal('loreModal')">취소</button>
+        <button class="btn btn-primary" onclick="saveLore()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 원고 / 에피소드 -->
+  <div class="modal-bg" id="epModal">
+    <div class="modal">
+      <h2 id="epModalTitle">원고 등록</h2>
+      <input type="hidden" id="epId" />
+      <input type="hidden" id="epType" />
+      <div class="row-2">
+        <div class="field"><label>회차 번호</label><input type="number" id="epNumber" placeholder="예: 1" /></div>
+        <div class="field"><label>소제목 *</label><input type="text" id="epTitle" /></div>
+      </div>
+      <div class="field"><label>핵심 줄거리 / 복선 메모</label><textarea id="epSummary" style="min-height:70px;"></textarea></div>
+      <div class="field" id="epContentField"><label>본문 (HWP 등 전체 복사 후 붙여넣기)</label><textarea id="epContent" style="min-height:190px;"></textarea></div>
+      <div class="modal-actions">
+        <button class="btn btn-light" onclick="closeModal('epModal')">취소</button>
+        <button class="btn btn-primary" onclick="saveEp()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // [필수 입력] 새로 만든 지인용 Supabase Project URL과 anon key
+    // ========================================================
+    const SUPABASE_URL = "https://mevxuvjvtltzlwgiyjns.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_ARRKcnW7MkeEYv6Ih_1jMw_vx70_f1X";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let authMode = "login";
+    let currentUser = null;
+    let works = [], chars = [], lores = [], episodes = [], relations = [];
+    let currentWorkId = null;
+
+    function esc(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    async function init() {
+      const shareToken = new URLSearchParams(location.search).get("share");
+      if (shareToken) {
+        await loadSharedEpisode(shareToken);
+        return;
+      }
+      if (SUPABASE_URL.includes("여기에_") || SUPABASE_ANON_KEY.includes("여기에_")) {
+        document.getElementById("authView").classList.remove("hidden");
+        showAuthMsg("err", "index.html 코드의 SUPABASE_URL과 SUPABASE_ANON_KEY를 먼저 입력해 주세요.");
+        return;
+      }
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        currentUser = session.user;
+        enterApp();
+      } else {
+        document.getElementById("authView").classList.remove("hidden");
+      }
+    }
+
+    async function loadSharedEpisode(token) {
+      document.getElementById("shareView").classList.remove("hidden");
+      const { data, error } = await sb.rpc("get_shared_episode", { p_token: token });
+      if (error || !data || data.length === 0) {
+        document.getElementById("shareEpTitle").textContent = "공유된 원고를 찾을 수 없습니다.";
+        document.getElementById("shareContent").textContent = "링크가 잘못되었거나 작가가 공유를 중단했습니다.";
+        return;
+      }
+      const ep = data[0];
+      document.getElementById("shareWorkTitle").textContent = ep.work_title || "";
+      document.getElementById("shareEpTitle").textContent = (ep.ep_number ? ep.ep_number + "화. " : "") + (ep.title || "제목 없음");
+      document.getElementById("shareContent").textContent = ep.content || "";
+    }
+
+    /* 인증 */
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+      document.getElementById("tabSignup").classList.toggle("active", mode === "signup");
+      document.getElementById("authSubmitBtn").textContent = mode === "login" ? "로그인" : "회원가입";
+      hideAuthMsgs();
+    }
+    function hideAuthMsgs() {
+      document.getElementById("authErr").style.display = "none";
+      document.getElementById("authOk").style.display = "none";
+    }
+    function showAuthMsg(type, text) {
+      hideAuthMsgs();
+      const el = document.getElementById(type === "err" ? "authErr" : "authOk");
+      el.textContent = text;
+      el.style.display = "block";
+    }
+    async function submitAuth() {
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPw").value;
+      if (!email || password.length < 6) return showAuthMsg("err", "이메일과 6자 이상 비밀번호를 입력해 주세요.");
+      const btn = document.getElementById("authSubmitBtn");
+      btn.disabled = true;
+      hideAuthMsgs();
+
+      if (authMode === "login") {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        btn.disabled = false;
+        if (error) return showAuthMsg("err", "이메일 또는 비밀번호를 확인해 주세요.");
+        currentUser = data.user;
+        enterApp();
+      } else {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        btn.disabled = false;
+        if (error) return showAuthMsg("err", "가입 실패: " + error.message);
+        if (data.session) {
+          currentUser = data.user;
+          enterApp();
+        } else {
+          showAuthMsg("ok", "가입 완료! 이메일 인증 후 로그인해 주세요.");
+          setAuthMode("login");
+        }
+      }
+    }
+    async function doLogout() {
+      await sb.auth.signOut();
+      location.reload();
+    }
+
+    async function enterApp() {
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("userEmailLabel").textContent = currentUser.email;
+      await loadWorks();
+    }
+
+    /* 작품 관리 */
+    async function loadWorks() {
+      const { data, error } = await sb.from("novel_works").select("*").order("created_at", { ascending: true });
+      if (error) return alert("작품 불러오기 실패: " + error.message);
+      works = data || [];
+      const sel = document.getElementById("workSelect");
+      sel.innerHTML = works.map(w => `<option value="${w.id}">${esc(w.title)}</option>`).join("");
+
+      if (works.length === 0) {
+        currentWorkId = null;
+        document.getElementById("noWorkBox").classList.remove("hidden");
+        document.getElementById("workspace").classList.add("hidden");
+        return;
+      }
+      document.getElementById("noWorkBox").classList.add("hidden");
+      document.getElementById("workspace").classList.remove("hidden");
+
+      const saved = localStorage.getItem("ns_last_work");
+      currentWorkId = works.some(w => w.id === saved) ? saved : works[0].id;
+      sel.value = currentWorkId;
+      await loadWorkData();
+    }
+    async function selectWork(id) {
+      currentWorkId = id;
+      localStorage.setItem("ns_last_work", id);
+      await loadWorkData();
+    }
+    async function loadWorkData() {
+      if (!currentWorkId) return;
+      const [c, l, e, r] = await Promise.all([
+        sb.from("novel_characters").select("*").eq("work_id", currentWorkId).order("created_at", { ascending: true }),
+        sb.from("novel_lore").select("*").eq("work_id", currentWorkId).order("created_at", { ascending: true }),
+        sb.from("novel_episodes").select("*").eq("work_id", currentWorkId).order("ep_number", { ascending: true }),
+        sb.from("novel_relations").select("*").eq("work_id", currentWorkId).order("created_at", { ascending: true })
+      ]);
+      chars = c.data || [];
+      lores = l.data || [];
+      episodes = e.data || [];
+      relations = r.data || [];
+      updateFactionFilter();
+      renderChars();
+      renderLore();
+      renderManuscripts();
+      renderPlans();
+      renderBoard();
+    }
+
+    function openWorkModal(id = null) {
+      const w = id ? works.find(x => x.id === id) : null;
+      document.getElementById("workModalTitle").textContent = w ? "작품 정보 수정" : "새 작품 등록";
+      document.getElementById("workId").value = w ? w.id : "";
+      document.getElementById("workTitle").value = w ? w.title : "";
+      document.getElementById("workGenre").value = w ? (w.genre || "") : "무협";
+      document.getElementById("workSynopsis").value = w ? (w.synopsis || "") : "";
+      document.getElementById("workDelBtn").classList.toggle("hidden", !w);
+      openModal("workModal");
+    }
+    async function saveWork() {
+      const id = document.getElementById("workId").value;
+      const title = document.getElementById("workTitle").value.trim();
+      if (!title) return alert("작품 제목을 입력하세요.");
+      const payload = {
+        title,
+        genre: document.getElementById("workGenre").value.trim(),
+        synopsis: document.getElementById("workSynopsis").value.trim()
+      };
+      const res = id
+        ? await sb.from("novel_works").update(payload).eq("id", id)
+        : await sb.from("novel_works").insert([payload]).select().single();
+      if (res.error) return alert("저장 실패: " + res.error.message);
+      if (!id && res.data) localStorage.setItem("ns_last_work", res.data.id);
+      closeModal("workModal");
+      await loadWorks();
+    }
+    async function deleteWork() {
+      const id = document.getElementById("workId").value;
+      if (!id || !confirm("이 작품과 하위 인물/설정/원고가 모두 삭제됩니다. 계속할까요?")) return;
+      const { error } = await sb.from("novel_works").delete().eq("id", id);
+      if (error) return alert("삭제 실패: " + error.message);
+      closeModal("workModal");
+      await loadWorks();
+    }
+
+    /* 탭 전환 */
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      ["chars", "lore", "manuscripts", "plans", "board"].forEach(t => {
+        document.getElementById("sec-" + t).classList.toggle("hidden", t !== name);
+      });
+      if (name === "board") renderBoard();
+    }
+
+    /* 인물 도감 */
+    function updateFactionFilter() {
+      const sel = document.getElementById("charFactionFilter");
+      const prev = sel.value;
+      const set = [...new Set(chars.map(c => c.faction).filter(Boolean))];
+      sel.innerHTML = `<option value="">전체 소속</option>` + set.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("");
+      sel.value = prev;
+    }
+    function renderChars() {
+      const q = document.getElementById("charSearch").value.trim().toLowerCase();
+      const fac = document.getElementById("charFactionFilter").value;
+      const filtered = chars.filter(c => {
+        if (fac && c.faction !== fac) return false;
+        if (!q) return true;
+        return [c.name, c.alias, c.faction, c.role, c.martial_arts, c.appearance_personality].join(" ").toLowerCase().includes(q);
+      });
+      const grid = document.getElementById("charGrid");
+      if (!filtered.length) return grid.innerHTML = `<div class="empty">등록된 인물이 없습니다.</div>`;
+      grid.innerHTML = filtered.map(c => {
+        const stCls = c.status === "사망" ? "badge-red" : (c.status === "생존" ? "badge-green" : "badge-gray");
+        return `
+          <div class="card">
+            <div class="card-head">
+              <div>
+                ${c.faction ? `<span class="badge">${esc(c.faction)}</span> ` : ""}
+                <span class="badge ${stCls}">${esc(c.status || "생존")}</span>
+                <div class="card-title" style="margin-top:6px;">${esc(c.name)} ${c.alias ? `<span style="font-size:0.84rem; color:var(--sub); font-weight:500;">(${esc(c.alias)})</span>` : ""}</div>
+                <div class="card-meta">${[c.role, c.age_note].filter(Boolean).map(esc).join(" · ")}</div>
+              </div>
+              <div class="card-actions">
+                <button class="btn btn-light btn-sm" onclick="openCharModal('${c.id}')">수정</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteChar('${c.id}')">삭제</button>
+              </div>
+            </div>
+            ${c.martial_arts ? `<div class="card-text"><b>무공/능력:</b> ${esc(c.martial_arts)}</div>` : ""}
+            ${c.appearance_personality ? `<div class="card-text">${esc(c.appearance_personality)}</div>` : ""}
+          </div>`;
+      }).join("");
+    }
+    function openCharModal(id = null) {
+      const c = id ? chars.find(x => x.id === id) : null;
+      document.getElementById("charModalTitle").textContent = c ? "인물 수정" : "인물 등록";
+      document.getElementById("charId").value = c ? c.id : "";
+      document.getElementById("charName").value = c ? c.name : "";
+      document.getElementById("charAlias").value = c ? (c.alias || "") : "";
+      document.getElementById("charFaction").value = c ? (c.faction || "") : "";
+      document.getElementById("charRole").value = c ? (c.role || "") : "";
+      document.getElementById("charStatus").value = c ? (c.status || "생존") : "생존";
+      document.getElementById("charAge").value = c ? (c.age_note || "") : "";
+      document.getElementById("charArts").value = c ? (c.martial_arts || "") : "";
+      document.getElementById("charDesc").value = c ? (c.appearance_personality || "") : "";
+      openModal("charModal");
+    }
+    async function saveChar() {
+      const id = document.getElementById("charId").value;
+      const name = document.getElementById("charName").value.trim();
+      if (!name) return alert("이름을 입력하세요.");
+      const payload = {
+        work_id: currentWorkId,
+        name,
+        alias: document.getElementById("charAlias").value.trim(),
+        faction: document.getElementById("charFaction").value.trim(),
+        role: document.getElementById("charRole").value.trim(),
+        status: document.getElementById("charStatus").value,
+        age_note: document.getElementById("charAge").value.trim(),
+        martial_arts: document.getElementById("charArts").value.trim(),
+        appearance_personality: document.getElementById("charDesc").value.trim()
+      };
+      if (!id) {
+        payload.board_x = 60 + (chars.length % 5) * 180;
+        payload.board_y = 60 + Math.floor(chars.length / 5) * 120;
+      }
+      const { error } = id
+        ? await sb.from("novel_characters").update(payload).eq("id", id)
+        : await sb.from("novel_characters").insert([payload]);
+      if (error) return alert("저장 실패: " + error.message);
+      closeModal("charModal");
+      await loadWorkData();
+    }
+    async function deleteChar(id) {
+      if (!confirm("이 인물을 삭제할까요? 연결된 관계선도 함께 삭제됩니다.")) return;
+      const { error } = await sb.from("novel_characters").delete().eq("id", id);
+      if (error) return alert("삭제 실패: " + error.message);
+      await loadWorkData();
+    }
+
+    /* 무공 · 설정 사전 */
+    function renderLore() {
+      const q = document.getElementById("loreSearch").value.trim().toLowerCase();
+      const cat = document.getElementById("loreCatFilter").value;
+      const filtered = lores.filter(l => {
+        if (cat && l.category !== cat) return false;
+        if (!q) return true;
+        return [l.title, l.hanja, l.faction, l.techniques, l.description].join(" ").toLowerCase().includes(q);
+      });
+      const grid = document.getElementById("loreGrid");
+      if (!filtered.length) return grid.innerHTML = `<div class="empty">등록된 설정이 없습니다.</div>`;
+      grid.innerHTML = filtered.map(l => `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <span class="badge">${esc(l.category)}</span>
+              ${l.faction ? `<span class="badge badge-gray">${esc(l.faction)}</span>` : ""}
+              <div class="card-title" style="margin-top:6px;">${esc(l.title)} ${l.hanja ? `<span style="font-size:0.84rem; color:var(--sub); font-weight:500;">(${esc(l.hanja)})</span>` : ""}</div>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-light btn-sm" onclick="openLoreModal('${l.id}')">수정</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteLore('${l.id}')">삭제</button>
+            </div>
+          </div>
+          ${l.techniques ? `<div class="card-text"><b>세부/초식:</b>\n${esc(l.techniques)}</div>` : ""}
+          ${l.description ? `<div class="card-text">${esc(l.description)}</div>` : ""}
+        </div>`).join("");
+    }
+    function openLoreModal(id = null) {
+      const l = id ? lores.find(x => x.id === id) : null;
+      document.getElementById("loreModalTitle").textContent = l ? "설정 수정" : "설정 등록";
+      document.getElementById("loreId").value = l ? l.id : "";
+      document.getElementById("loreCategory").value = l ? l.category : "검법/무공";
+      document.getElementById("loreFaction").value = l ? (l.faction || "") : "";
+      document.getElementById("loreTitle").value = l ? l.title : "";
+      document.getElementById("loreHanja").value = l ? (l.hanja || "") : "";
+      document.getElementById("loreTech").value = l ? (l.techniques || "") : "";
+      document.getElementById("loreDesc").value = l ? (l.description || "") : "";
+      openModal("loreModal");
+    }
+    async function saveLore() {
+      const id = document.getElementById("loreId").value;
+      const title = document.getElementById("loreTitle").value.trim();
+      if (!title) return alert("항목명을 입력하세요.");
+      const payload = {
+        work_id: currentWorkId,
+        category: document.getElementById("loreCategory").value,
+        faction: document.getElementById("loreFaction").value.trim(),
+        title,
+        hanja: document.getElementById("loreHanja").value.trim(),
+        techniques: document.getElementById("loreTech").value.trim(),
+        description: document.getElementById("loreDesc").value.trim()
+      };
+      const { error } = id
+        ? await sb.from("novel_lore").update(payload).eq("id", id)
+        : await sb.from("novel_lore").insert([payload]);
+      if (error) return alert("저장 실패: " + error.message);
+      closeModal("loreModal");
+      await loadWorkData();
+    }
+    async function deleteLore(id) {
+      if (!confirm("이 설정을 삭제할까요?")) return;
+      const { error } = await sb.from("novel_lore").delete().eq("id", id);
+      if (error) return alert("삭제 실패: " + error.message);
+      await loadWorkData();
+    }
+
+    /* 과거 원고 & 에피소드/복선 */
+    function renderManuscripts() {
+      const q = document.getElementById("msSearch").value.trim().toLowerCase();
+      const list = episodes.filter(e => e.ep_type === "manuscript").filter(e => {
+        if (!q) return true;
+        return [e.ep_number, e.title, e.summary, e.content].join(" ").toLowerCase().includes(q);
+      });
+      const el = document.getElementById("msList");
+      if (!list.length) return el.innerHTML = `<div class="empty">등록된 원고가 없습니다.</div>`;
+      el.innerHTML = list.map(e => `
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <span class="badge">${e.ep_number ? e.ep_number + "화" : "회차 미지정"}</span>
+              ${e.is_shared ? `<span class="badge badge-green">공유중</span>` : ""}
+              <div class="card-title" style="margin-top:6px;">${esc(e.title)}</div>
+              ${e.summary ? `<div class="card-meta">${esc(e.summary)}</div>` : ""}
+            </div>
+            <div class="card-actions" style="flex-wrap:wrap; justify-content:flex-end;">
+              <button class="btn btn-outline btn-sm" onclick="toggleMsBody('${e.id}')">본문 펼치기</button>
+              <button class="btn btn-outline btn-sm" onclick="toggleShare('${e.id}', ${!e.is_shared})">${e.is_shared ? "공유 끄기" : "공유 켜기"}</button>
+              ${e.is_shared ? `<button class="btn btn-primary btn-sm" onclick="copyShareLink('${e.share_token}')">링크 복사</button>` : ""}
+              <button class="btn btn-light btn-sm" onclick="openEpModal('manuscript', '${e.id}')">수정</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteEp('${e.id}')">삭제</button>
+            </div>
+          </div>
+          <div id="ms-body-${e.id}" class="ep-content ${q ? "" : "hidden"}">${esc(e.content || "(본문 없음)")}</div>
+        </div>`).join("");
+    }
+    function toggleMsBody(id) {
+      document.getElementById("ms-body-" + id).classList.toggle("hidden");
+    }
+    async function toggleShare(id, nextState) {
+      const { error } = await sb.from("novel_episodes").update({ is_shared: nextState }).eq("id", id);
+      if (error) return alert("공유 상태 변경 실패: " + error.message);
+      await loadWorkData();
+    }
+    function copyShareLink(token) {
+      const url = location.origin + location.pathname + "?share=" + token;
+      navigator.clipboard.writeText(url).then(() => alert("읽기 전용 공유 링크가 복사되었습니다.\n" + url));
+    }
+
+    function renderPlans() {
+      const q = document.getElementById("planSearch").value.trim().toLowerCase();
+      const st = document.getElementById("planStatusFilter").value;
+      const list = episodes.filter(e => e.ep_type === "plan").filter(e => {
+        if (st === "open" && e.is_resolved) return false;
+        if (st === "done" && !e.is_resolved) return false;
+        if (!q) return true;
+        return [e.ep_number, e.title, e.summary].join(" ").toLowerCase().includes(q);
+      });
+      const el = document.getElementById("planList");
+      if (!list.length) return el.innerHTML = `<div class="empty">등록된 에피소드/복선 메모가 없습니다.</div>`;
+      el.innerHTML = list.map(e => `
+        <div class="card ${e.is_resolved ? "plan-done" : ""}">
+          <div class="card-head">
+            <div style="display:flex; gap:10px; align-items:flex-start;">
+              <input type="checkbox" style="width:18px; height:18px; margin-top:4px; cursor:pointer;"
+                ${e.is_resolved ? "checked" : ""} onchange="togglePlanDone('${e.id}', this.checked)" />
+              <div>
+                ${e.ep_number ? `<span class="badge badge-gray">${e.ep_number}화 예정</span>` : ""}
+                <div class="card-title">${esc(e.title)}</div>
+                ${e.summary ? `<div class="card-text" style="margin-top:4px;">${esc(e.summary)}</div>` : ""}
+              </div>
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-light btn-sm" onclick="openEpModal('plan', '${e.id}')">수정</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteEp('${e.id}')">삭제</button>
+            </div>
+          </div>
+        </div>`).join("");
+    }
+    async function togglePlanDone(id, checked) {
+      const { error } = await sb.from("novel_episodes").update({ is_resolved: checked }).eq("id", id);
+      if (error) return alert("상태 변경 실패: " + error.message);
+      await loadWorkData();
+    }
+    function openEpModal(type, id = null) {
+      const e = id ? episodes.find(x => x.id === id) : null;
+      document.getElementById("epType").value = type;
+      document.getElementById("epId").value = e ? e.id : "";
+      document.getElementById("epModalTitle").textContent =
+        type === "manuscript" ? (e ? "원고 수정" : "과거 원고 등록") : (e ? "에피소드/복선 수정" : "에피소드/복선 추가");
+      document.getElementById("epNumber").value = e && e.ep_number != null ? e.ep_number : "";
+      document.getElementById("epTitle").value = e ? (e.title || "") : "";
+      document.getElementById("epSummary").value = e ? (e.summary || "") : "";
+      document.getElementById("epContent").value = e ? (e.content || "") : "";
+      document.getElementById("epContentField").classList.toggle("hidden", type !== "manuscript");
+      openModal("epModal");
+    }
+    async function saveEp() {
+      const id = document.getElementById("epId").value;
+      const ep_type = document.getElementById("epType").value;
+      const title = document.getElementById("epTitle").value.trim();
+      if (!title) return alert("소제목을 입력하세요.");
+      const numVal = document.getElementById("epNumber").value;
+      const payload = {
+        work_id: currentWorkId,
+        ep_type,
+        ep_number: numVal === "" ? null : parseInt(numVal, 10),
+        title,
+        summary: document.getElementById("epSummary").value.trim(),
+        content: ep_type === "manuscript" ? document.getElementById("epContent").value : null
+      };
+      const { error } = id
+        ? await sb.from("novel_episodes").update(payload).eq("id", id)
+        : await sb.from("novel_episodes").insert([payload]);
+      if (error) return alert("저장 실패: " + error.message);
+      closeModal("epModal");
+      await loadWorkData();
+    }
+    async function deleteEp(id) {
+      if (!confirm("삭제하시겠습니까?")) return;
+      const { error } = await sb.from("novel_episodes").delete().eq("id", id);
+      if (error) return alert("삭제 실패: " + error.message);
+      await loadWorkData();
+    }
+
+    /* 프리보드 인물 관계도 */
+    function renderBoard() {
+      const opts = chars.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+      document.getElementById("relSource").innerHTML = opts || `<option value="">인물 없음</option>`;
+      document.getElementById("relTarget").innerHTML = opts || `<option value="">인물 없음</option>`;
+
+      const nodesWrap = document.getElementById("boardNodes");
+      nodesWrap.innerHTML = "";
+      chars.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "node-card";
+        div.style.left = (c.board_x || 80) + "px";
+        div.style.top = (c.board_y || 80) + "px";
+        div.innerHTML = `
+          <div class="node-faction">${esc(c.faction || "무소속")}</div>
+          <div class="node-name">${esc(c.name)}</div>
+          <div class="node-role">${esc(c.role || "")}</div>`;
+        bindDrag(div, c);
+        nodesWrap.appendChild(div);
+      });
+      drawRelationLines();
+      renderRelationChips();
+    }
+
+    function bindDrag(el, charObj) {
+      let startX, startY, origX, origY, dragging = false;
+      el.addEventListener("pointerdown", e => {
+        dragging = true;
+        el.setPointerCapture(e.pointerId);
+        startX = e.clientX; startY = e.clientY;
+        origX = parseFloat(el.style.left) || 0;
+        origY = parseFloat(el.style.top) || 0;
+      });
+      el.addEventListener("pointermove", e => {
+        if (!dragging) return;
+        const nx = Math.max(0, origX + (e.clientX - startX));
+        const ny = Math.max(0, origY + (e.clientY - startY));
+        el.style.left = nx + "px";
+        el.style.top = ny + "px";
+        charObj.board_x = nx;
+        charObj.board_y = ny;
+        drawRelationLines();
+      });
+      el.addEventListener("pointerup", async e => {
+        if (!dragging) return;
+        dragging = false;
+        el.releasePointerCapture(e.pointerId);
+        await sb.from("novel_characters")
+          .update({ board_x: Math.round(charObj.board_x), board_y: Math.round(charObj.board_y) })
+          .eq("id", charObj.id);
+      });
+    }
+
+    function drawRelationLines() {
+      const svg = document.getElementById("boardSvg");
+      const map = Object.fromEntries(chars.map(c => [c.id, c]));
+      let defs = `<defs>`;
+      const colors = [...new Set(relations.map(r => r.color || "#64748b"))];
+      colors.forEach((col, i) => {
+        defs += `<marker id="arr-${i}" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+          <polygon points="0 0, 8 3.5, 0 7" fill="${col}" /></marker>`;
+      });
+      defs += `</defs>`;
+
+      let lines = "";
+      relations.forEach(r => {
+        const s = map[r.source_id], t = map[r.target_id];
+        if (!s || !t) return;
+        const x1 = (s.board_x || 80) + 74, y1 = (s.board_y || 80) + 34;
+        const x2 = (t.board_x || 80) + 74, y2 = (t.board_y || 80) + 34;
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        const col = r.color || "#64748b";
+        const idx = colors.indexOf(col);
+        lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2" marker-end="url(#arr-${idx})" />`;
+        if (r.label) {
+          const w = Math.max(46, r.label.length * 13 + 14);
+          lines += `<rect x="${mx - w/2}" y="${my - 11}" width="${w}" height="22" rx="11" fill="#ffffff" stroke="${col}" stroke-width="1" />`;
+          lines += `<text x="${mx}" y="${my + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${col}">${esc(r.label)}</text>`;
+        }
+      });
+      svg.innerHTML = defs + lines;
+    }
+
+    function renderRelationChips() {
+      const map = Object.fromEntries(chars.map(c => [c.id, c.name]));
+      document.getElementById("relChips").innerHTML = relations.map(r => `
+        <span class="rel-chip">
+          <span style="width:8px;height:8px;border-radius:50%;background:${r.color || "#64748b"};"></span>
+          ${esc(map[r.source_id] || "?")} → ${esc(map[r.target_id] || "?")} (${esc(r.label || "관계")})
+          <button onclick="deleteRelation('${r.id}')" title="삭제">×</button>
+        </span>`).join("");
+    }
+    async function addRelation() {
+      const source_id = document.getElementById("relSource").value;
+      const target_id = document.getElementById("relTarget").value;
+      const label = document.getElementById("relLabel").value.trim();
+      const color = document.getElementById("relColor").value;
+      if (!source_id || !target_id || source_id === target_id) return alert("서로 다른 두 인물을 선택하세요.");
+      const { error } = await sb.from("novel_relations").insert([{ work_id: currentWorkId, source_id, target_id, label, color }]);
+      if (error) return alert("연결 실패: " + error.message);
+      document.getElementById("relLabel").value = "";
+      await loadWorkData();
+    }
+    async function deleteRelation(id) {
+      const { error } = await sb.from("novel_relations").delete().eq("id", id);
+      if (error) return alert("삭제 실패: " + error.message);
+      await loadWorkData();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    init();
+  </script>
+</body>
+</html>
