@@ -205,12 +205,13 @@
     .badge-gray { background: #f1f5f9; color: #475569; }
     .badge-red { background: #fee2e2; color: var(--danger); }
     .badge-green { background: #dcfce7; color: #15803d; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
     .card-title { font-size: 1.02rem; font-weight: 700; color: var(--text); }
     .card-meta { font-size: 0.81rem; color: var(--sub); }
     .card-text { font-size: 0.86rem; color: #334155; white-space: pre-wrap; word-break: break-word; }
     .card-actions { display: flex; gap: 5px; flex-shrink: 0; }
 
-    /* 원고 탭: 2단 좌우 분할 레이아웃 */
+    /* 원고 · Reference 공통 2단 좌우 분할 레이아웃 */
     .ms-split {
       display: grid;
       grid-template-columns: 310px minmax(0, 1fr);
@@ -334,6 +335,70 @@
       padding-right: 10px;
     }
     .mobile-back-btn { display: none; margin-bottom: 12px; }
+
+    /* Reference 전용 스타일 */
+    .ref-hit {
+      background: #fef08a;
+      color: #1e293b;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    .ref-img-preview {
+      max-width: 100%;
+      max-height: 360px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      cursor: zoom-in;
+      object-fit: contain;
+      background: #f8fafc;
+      align-self: flex-start;
+    }
+    .ref-attach-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .ref-attach-hint {
+      font-size: 0.76rem;
+      color: var(--sub);
+    }
+    .ref-modal-img-wrap {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ref-modal-thumb {
+      max-height: 110px;
+      max-width: 220px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+      background: #f8fafc;
+    }
+    .img-zoom-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.88);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+    .img-zoom-overlay.open { display: flex; }
+    .img-zoom-overlay img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: 8px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    }
 
     /* 에피소드 · 복선 */
     .list-stack { display: flex; flex-direction: column; gap: 10px; }
@@ -685,7 +750,7 @@
   <div id="authView" class="auth-wrap hidden">
     <div class="auth-card">
       <h1>✍️ Novel Studio</h1>
-      <p class="auth-sub">작품 설정집 · 원고 관리 · 인물 관계도</p>
+      <p class="auth-sub">작품 설정집 · 원고 관리 · 인물 관계도 · Reference</p>
       <div class="auth-tabs">
         <button id="tabLogin" class="auth-tab active" onclick="setAuthMode('login')">로그인</button>
         <button id="tabSignup" class="auth-tab" onclick="setAuthMode('signup')">회원가입</button>
@@ -730,13 +795,15 @@
         <button class="tab-btn" data-tab="manuscripts" onclick="switchTab('manuscripts')">📄 원고</button>
         <button class="tab-btn" data-tab="plans" onclick="switchTab('plans')">💡 에피소드 · 복선</button>
         <button class="tab-btn" data-tab="board" onclick="switchTab('board')">🕸️ 프리보드 관계도</button>
+        <button class="tab-btn" data-tab="refs" onclick="switchTab('refs')">📚 Reference</button>
       </nav>
     </header>
 
     <main>
       <div id="noWorkBox" class="empty hidden">
         아직 등록된 작품이 없습니다.<br />
-        상단의 <b>+ 새 작품</b> 버튼을 눌러 첫 작품을 등록해 보세요.
+        상단의 <b>+ 새 작품</b> 버튼을 눌러 첫 작품을 등록해 보세요.<br />
+        (작품 등록 전에도 상단 <b>📚 Reference</b> 탭에서 자료를 미리 정리할 수 있습니다.)
       </div>
 
       <div id="workspace" class="hidden">
@@ -828,7 +895,28 @@
           <div class="rel-chips" id="relChips"></div>
         </section>
       </div>
+
+      <!-- 탭 6: 전 장르 공용 개인 Reference (작품과 무관하게 독립 보관) -->
+      <section id="sec-refs" class="hidden">
+        <div class="search-bar-card">
+          <div class="search-bar-left">
+            <input type="text" id="refSearch" placeholder="분류, 제목, 키워드, 내용 검색..." oninput="renderRefs()" />
+            <select id="refCatFilter" onchange="renderRefs()"><option value="">전체 카테고리</option></select>
+            <span class="count-label" id="refCount"></span>
+          </div>
+          <button class="btn btn-indigo" onclick="openRefModal()">+ 레퍼런스 추가</button>
+        </div>
+        <div class="ms-split" id="refSplit">
+          <div class="ms-sidebar" id="refSidebar"></div>
+          <div class="ms-viewer" id="refViewer"></div>
+        </div>
+      </section>
     </main>
+  </div>
+
+  <!-- 이미지 확대 뷰어 -->
+  <div class="img-zoom-overlay" id="imgZoomOverlay" onclick="this.classList.remove('open')">
+    <img id="imgZoomTarget" src="" alt="확대 이미지" />
   </div>
 
   <!-- 모달: 모바일 보기 미리보기 -->
@@ -976,7 +1064,7 @@
         </div>
         <div class="field" style="margin-bottom:0;">
           <label>소제목 *</label>
-          <input type="text" id="epTitle" placeholder="예: 강호 출도" />
+          <input type="text" id="epTitle" placeholder="예: 1화의 소제목" />
         </div>
       </div>
 
@@ -993,6 +1081,57 @@
       <div class="modal-actions">
         <button type="button" class="btn btn-light" onclick="closeModal('epModal')">취소</button>
         <button type="button" class="btn btn-indigo" onclick="saveEp()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: Reference 등록 / 수정 (스크린샷 첨부 + Ctrl+V 붙여넣기) -->
+  <div class="modal-bg" id="refModal">
+    <div class="modal">
+      <h2 id="refModalTitle">Reference 등록</h2>
+      <input type="hidden" id="refId" />
+      <div class="row-2">
+        <div class="field">
+          <label>카테고리 (자유 입력) *</label>
+          <input type="text" id="refCat" list="refCatSuggest" placeholder="예: 세계관, 고증, 용어, 아이디어" />
+          <datalist id="refCatSuggest">
+            <option value="세계관·설정"></option>
+            <option value="역사·고증"></option>
+            <option value="인명·명칭"></option>
+            <option value="문파·단체·조직"></option>
+            <option value="능력·기술·아이템"></option>
+            <option value="지리·장소·배치"></option>
+            <option value="용어·표현·자료"></option>
+            <option value="기타"></option>
+          </datalist>
+        </div>
+        <div class="field">
+          <label>세부 분류 / 출처 (선택)</label>
+          <input type="text" id="refSub" placeholder="예: 중세 유럽, 현대 법률, p.1~20" />
+        </div>
+      </div>
+      <div class="field">
+        <label>제목 *</label>
+        <input type="text" id="refTitle" placeholder="제목 (필수)" />
+      </div>
+      <div class="field" style="margin-bottom:6px;">
+        <label>자료 내용</label>
+        <textarea id="refContent" style="min-height:170px;" placeholder="고증 자료, 설정 메모, 링크, 표현 등을 자유롭게 입력하세요. (스크린샷 캡처 후 Ctrl+V 붙여넣기 가능)"></textarea>
+      </div>
+      <div class="ref-attach-bar">
+        <label class="btn btn-light btn-sm" style="cursor:pointer;">
+          🖼️ 스크린샷 / 이미지 첨부
+          <input type="file" id="refFileInput" accept="image/*" class="hidden" onchange="handleRefFileSelect(event)" />
+        </label>
+        <span class="ref-attach-hint">PC 캡처(Win+Shift+S) 후 Ctrl+V 붙여넣기 가능</span>
+      </div>
+      <div class="ref-modal-img-wrap hidden" id="refImgPreviewWrap">
+        <img id="refImgPreview" class="ref-modal-thumb" src="" alt="첨부 미리보기" />
+        <button type="button" class="btn btn-danger-soft btn-sm" onclick="clearRefImage()">이미지 제거</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-light" onclick="closeModal('refModal')">취소</button>
+        <button type="button" class="btn btn-indigo" id="refSaveBtn" onclick="saveRef()">저장</button>
       </div>
     </div>
   </div>
@@ -1020,9 +1159,12 @@
 
     let authMode = "login";
     let currentUser = null;
-    let works = [], chars = [], lores = [], episodes = [], relations = [];
+    let works = [], chars = [], lores = [], episodes = [], relations = [], refs = [];
     let currentWorkId = null;
     let selectedMsId = null;
+    let selectedRefId = null;
+    let pendingRefImageBlob = null;
+    let pendingRefImageRemoved = false;
     let msSortOrder = localStorage.getItem("ns_ms_sort") || "asc";
     let phoneFontSize = 15;
     let shareFontSize = 16;
@@ -1240,7 +1382,7 @@
       document.getElementById("authView").classList.add("hidden");
       document.getElementById("appView").classList.remove("hidden");
       document.getElementById("userEmailLabel").textContent = currentUser.email;
-      await loadWorks();
+      await Promise.all([loadWorks(), loadRefs()]);
     }
 
     /* 작품 관리 */
@@ -1332,6 +1474,21 @@
     /* 탭 전환 */
     function switchTab(name) {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      if (name === "refs") {
+        document.getElementById("noWorkBox").classList.add("hidden");
+        document.getElementById("workspace").classList.add("hidden");
+        document.getElementById("sec-refs").classList.remove("hidden");
+        renderRefs();
+        return;
+      }
+      document.getElementById("sec-refs").classList.add("hidden");
+      if (!currentWorkId) {
+        document.getElementById("noWorkBox").classList.remove("hidden");
+        document.getElementById("workspace").classList.add("hidden");
+        return;
+      }
+      document.getElementById("noWorkBox").classList.add("hidden");
+      document.getElementById("workspace").classList.remove("hidden");
       ["chars", "lore", "manuscripts", "plans", "board"].forEach(t => {
         document.getElementById("sec-" + t).classList.toggle("hidden", t !== name);
       });
@@ -1883,6 +2040,272 @@
       const { error } = await sb.from("novel_relations").delete().eq("id", id);
       if (error) return alert("삭제 실패: " + error.message);
       await loadWorkData();
+    }
+
+    /* 탭 6: 전 장르 공용 개인 Reference */
+    async function loadRefs() {
+      const { data, error } = await sb.from("novel_references").select("*").order("created_at", { ascending: false });
+      if (error) {
+        console.warn("Reference 불러오기 실패:", error.message);
+        refs = [];
+        return;
+      }
+      refs = data || [];
+      updateRefCatFilter();
+      renderRefs();
+    }
+
+    function updateRefCatFilter() {
+      const sel = document.getElementById("refCatFilter");
+      if (!sel) return;
+      const prev = sel.value;
+      const cats = [...new Set(refs.map(r => r.category).filter(Boolean))];
+      sel.innerHTML = `<option value="">전체 카테고리</option>` + cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      sel.value = prev;
+    }
+
+    function renderRefs() {
+      const q = (document.getElementById("refSearch")?.value || "").trim().toLowerCase();
+      const cat = document.getElementById("refCatFilter")?.value || "";
+      const list = refs.filter(r => {
+        if (cat && r.category !== cat) return false;
+        if (!q) return true;
+        return [r.category, r.sub_category, r.title, r.content].join(" ").toLowerCase().includes(q);
+      });
+
+      const countEl = document.getElementById("refCount");
+      if (countEl) countEl.textContent = `총 ${list.length}개`;
+
+      const sidebar = document.getElementById("refSidebar");
+      const viewer = document.getElementById("refViewer");
+      if (!sidebar || !viewer) return;
+
+      if (!list.length) {
+        selectedRefId = null;
+        document.getElementById("refSplit").classList.remove("mobile-reading");
+        sidebar.innerHTML = `<div class="empty">등록된 레퍼런스가 없습니다.</div>`;
+        viewer.innerHTML = `<div style="margin:auto; text-align:center; color:var(--sub); font-size:0.9rem;">우측 상단 <b>+ 레퍼런스 추가</b> 버튼으로 자료나 스크린샷을 등록해 보세요.</div>`;
+        return;
+      }
+
+      if (!selectedRefId || !list.some(r => r.id === selectedRefId)) {
+        selectedRefId = list[0].id;
+      }
+
+      sidebar.innerHTML = list.map(r => `
+        <div class="ms-item ${r.id === selectedRefId ? "active" : ""}" onclick="selectRef('${r.id}')">
+          <div class="ms-item-top" style="margin-bottom:5px;">
+            <span class="badge badge-amber">${esc(r.category)}</span>
+            ${r.sub_category ? `<span class="ms-item-stat">${esc(r.sub_category)}</span>` : ""}
+          </div>
+          <div class="ms-item-title">${r.image_url ? "🖼️ " : ""}${esc(r.title)}</div>
+        </div>
+      `).join("");
+
+      const active = list.find(r => r.id === selectedRefId) || list[0];
+      renderRefViewer(active, q);
+    }
+
+    function selectRef(id) {
+      selectedRefId = id;
+      renderRefs();
+      if (window.innerWidth <= 820) {
+        document.getElementById("refSplit").classList.add("mobile-reading");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    function closeRefMobileReading() {
+      document.getElementById("refSplit").classList.remove("mobile-reading");
+    }
+
+    function renderRefViewer(r, q) {
+      const viewer = document.getElementById("refViewer");
+      if (!r || !viewer) return;
+
+      let bodyHtml = esc(r.content || "(등록된 본문 내용이 없습니다)");
+      if (q) {
+        const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = new RegExp(`(${escapedQ})`, "gi");
+        bodyHtml = bodyHtml.replace(re, `<mark class="ref-hit">$1</mark>`);
+      }
+
+      const imgHtml = r.image_url
+        ? `<img src="${esc(r.image_url)}" class="ref-img-preview" alt="첨부 이미지" onclick="openImgZoom('${esc(r.image_url)}')" title="클릭하면 크게 봅니다" />`
+        : "";
+
+      viewer.innerHTML = `
+        <button class="btn btn-light btn-sm mobile-back-btn" onclick="closeRefMobileReading()">← 목록으로</button>
+        <div class="ms-viewer-head">
+          <div class="ms-viewer-title-row">
+            <span class="badge badge-amber">${esc(r.category)}${r.sub_category ? " · " + esc(r.sub_category) : ""}</span>
+            <h2 class="ms-viewer-title">${esc(r.title)}</h2>
+          </div>
+          <div class="ms-viewer-actions">
+            <button class="btn btn-light btn-sm" onclick="openRefModal('${r.id}')">수정</button>
+            <button class="btn btn-danger-soft btn-sm" onclick="deleteRef('${r.id}')">삭제</button>
+          </div>
+        </div>
+        ${imgHtml}
+        <div class="ms-body" id="refBodyScroll">${bodyHtml}</div>
+      `;
+
+      if (q) {
+        setTimeout(() => {
+          const box = document.getElementById("refBodyScroll");
+          const hit = box ? box.querySelector("mark.ref-hit") : null;
+          if (hit && box) {
+            box.scrollTop = Math.max(0, (hit.offsetTop - box.offsetTop) - box.clientHeight / 2);
+          }
+        }, 30);
+      }
+    }
+
+    function openImgZoom(url) {
+      document.getElementById("imgZoomTarget").src = url;
+      document.getElementById("imgZoomOverlay").classList.add("open");
+    }
+
+    function openRefModal(id = null) {
+      const r = id ? refs.find(x => x.id === id) : null;
+      document.getElementById("refModalTitle").textContent = r ? "Reference 수정" : "Reference 등록";
+      document.getElementById("refId").value = r ? r.id : "";
+      document.getElementById("refCat").value = r ? (r.category || "") : "";
+      document.getElementById("refSub").value = r ? (r.sub_category || "") : "";
+      document.getElementById("refTitle").value = r ? (r.title || "") : "";
+      document.getElementById("refContent").value = r ? (r.content || "") : "";
+      document.getElementById("refFileInput").value = "";
+      pendingRefImageBlob = null;
+      pendingRefImageRemoved = false;
+
+      const wrap = document.getElementById("refImgPreviewWrap");
+      const img = document.getElementById("refImgPreview");
+      if (r && r.image_url) {
+        img.src = r.image_url;
+        wrap.classList.remove("hidden");
+      } else {
+        img.src = "";
+        wrap.classList.add("hidden");
+      }
+      openModal("refModal");
+    }
+
+    function clearRefImage() {
+      pendingRefImageBlob = null;
+      pendingRefImageRemoved = true;
+      document.getElementById("refFileInput").value = "";
+      document.getElementById("refImgPreview").src = "";
+      document.getElementById("refImgPreviewWrap").classList.add("hidden");
+    }
+
+    function compressImageFile(file, maxWidth = 1400, quality = 0.82) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob((blob) => resolve(blob || file), "image/jpeg", quality);
+          };
+          img.onerror = () => resolve(file);
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function setPendingRefImage(file) {
+      const blob = await compressImageFile(file);
+      pendingRefImageBlob = blob;
+      pendingRefImageRemoved = false;
+      const previewUrl = URL.createObjectURL(blob);
+      document.getElementById("refImgPreview").src = previewUrl;
+      document.getElementById("refImgPreviewWrap").classList.remove("hidden");
+    }
+
+    function handleRefFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      setPendingRefImage(file);
+    }
+
+    // Reference 등록/수정 모달에서 Ctrl+V 이미지 붙여넣기 지원
+    document.addEventListener("paste", (e) => {
+      const modal = document.getElementById("refModal");
+      if (!modal || !modal.classList.contains("open")) return;
+      const items = (e.clipboardData || {}).items || [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            setPendingRefImage(file);
+            break;
+          }
+        }
+      }
+    });
+
+    async function saveRef() {
+      const id = document.getElementById("refId").value;
+      const category = document.getElementById("refCat").value.trim() || "기타";
+      const sub_category = document.getElementById("refSub").value.trim();
+      const title = document.getElementById("refTitle").value.trim();
+      const content = document.getElementById("refContent").value;
+      if (!title) return alert("제목을 입력하세요.");
+
+      const btn = document.getElementById("refSaveBtn");
+      btn.disabled = true;
+      btn.textContent = "저장 중...";
+
+      let image_url = undefined;
+      if (pendingRefImageBlob) {
+        const fileName = `${currentUser.id}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+        const { error: upErr } = await sb.storage
+          .from("novel-images")
+          .upload(fileName, pendingRefImageBlob, { contentType: "image/jpeg", upsert: false });
+        if (upErr) {
+          btn.disabled = false;
+          btn.textContent = "저장";
+          return alert("이미지 업로드 실패: " + upErr.message + "\n(Supabase SQL 1단계를 실행했는지 확인해 주세요.)");
+        }
+        const { data: pub } = sb.storage.from("novel-images").getPublicUrl(fileName);
+        image_url = pub.publicUrl;
+      } else if (pendingRefImageRemoved) {
+        image_url = null;
+      }
+
+      const payload = { category, sub_category, title, content };
+      if (image_url !== undefined) payload.image_url = image_url;
+
+      const res = id
+        ? await sb.from("novel_references").update(payload).eq("id", id)
+        : await sb.from("novel_references").insert([payload]).select().single();
+
+      btn.disabled = false;
+      btn.textContent = "저장";
+
+      if (res.error) return alert("저장 실패: " + res.error.message);
+      if (!id && res.data) selectedRefId = res.data.id;
+      closeModal("refModal");
+      await loadRefs();
+    }
+
+    async function deleteRef(id) {
+      if (!confirm("이 레퍼런스를 삭제하시겠습니까?")) return;
+      const { error } = await sb.from("novel_references").delete().eq("id", id);
+      if (error) return alert("삭제 실패: " + error.message);
+      if (selectedRefId === id) selectedRefId = null;
+      await loadRefs();
     }
 
     function openModal(id) { document.getElementById(id).classList.add("open"); }
