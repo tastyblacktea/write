@@ -419,7 +419,58 @@
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
-    /* 📱 모바일 보기 미리보기 팝업 */
+    /* 원고/에피소드 모달 크기 조절 & 넓게 쓰기 */
+    #epModal .ep-modal-box {
+      width: 720px;
+      max-width: 96vw;
+      height: 640px;
+      max-height: 94vh;
+      resize: both;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 320px;
+      min-height: 420px;
+    }
+    #epModal .ep-modal-box.fullscreen {
+      width: 96vw !important;
+      height: 94vh !important;
+    }
+    #epModal .ep-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    #epModal .ep-head h2 { margin: 0; }
+    #epModal .ep-head-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #epContentField {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 200px;
+      margin-bottom: 0;
+    }
+    #epContent {
+      flex: 1;
+      width: 100%;
+      min-height: 180px;
+      resize: none;
+      line-height: 1.8;
+    }
+    #epModal .modal-actions {
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    /* 모바일 보기 미리보기 팝업 */
     .phone-frame {
       background: #0f172a;
       border-radius: 2.4rem;
@@ -471,7 +522,7 @@
       word-break: break-word;
     }
 
-    /* 🔒 읽기 전용 공유 뷰어 (복사 방지 적용) */
+    /* 읽기 전용 공유 뷰어 (복사 방지 적용) */
     .share-page {
       min-height: 100vh;
       padding: 18px 12px 50px;
@@ -581,7 +632,7 @@
     }
     .hidden { display: none !important; }
 
-    /* 📱 실제 스마트폰 반응형 */
+    /* 실제 스마트폰 반응형 */
     @media (max-width: 820px) {
       main { padding: 14px 12px 50px; }
       .header-top { padding: 10px 12px; }
@@ -602,7 +653,7 @@
 </head>
 <body>
 
-  <!-- 0. 🔒 읽기 전용 공유 뷰어 (?share=토큰) - 복사/인쇄 방지 -->
+  <!-- 0. 읽기 전용 공유 뷰어 (?share=토큰) - 복사/인쇄 방지 -->
   <div id="shareView" class="share-page phone-theme-light no-copy hidden">
     <div class="reader-toolbar">
       <div class="protect-notice">🔒 복사·인쇄 방지 적용됨</div>
@@ -776,7 +827,7 @@
     </main>
   </div>
 
-  <!-- 모달: 📱 모바일 보기 미리보기 -->
+  <!-- 모달: 모바일 보기 미리보기 -->
   <div class="modal-bg" id="mobilePreviewModal" onclick="if(event.target===this) closeModal('mobilePreviewModal')">
     <div class="phone-frame">
       <div class="phone-screen phone-theme-light" id="phoneScreen">
@@ -900,27 +951,44 @@
     </div>
   </div>
 
-<!-- [모달] 원고 / 에피소드 기획 등록 -->
-  <div id="epModal" class="fixed inset-0 bg-slate-900/60 z-40 hidden flex items-center justify-center p-2 sm:p-4">
-    <div id="epModalBox" style="width: 720px; max-width: 96vw; height: 640px; max-height: 94vh; resize: both; overflow: auto;" class="bg-white rounded-2xl p-5 shadow-xl flex flex-col gap-3 min-w-[320px] min-h-[420px]">
-      <div class="flex justify-between items-center gap-2 flex-wrap shrink-0">
-        <h3 id="epModalTitle" class="font-bold text-base">회차 등록</h3>
-        <div class="flex items-center gap-2">
-          <span id="liveCharCount" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">문피아 기준: 0쪽 · 0자</span>
-          <button type="button" id="epExpandBtn" onclick="toggleEpFullscreen()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200">⛶ 넓게 쓰기</button>
+  <!-- 모달: 원고 / 에피소드 · 복선 등록 (드래그 크기 조절 + 넓게 쓰기) -->
+  <div class="modal-bg" id="epModal">
+    <div class="modal ep-modal-box" id="epModalBox">
+      <div class="ep-head">
+        <h2 id="epModalTitle">회차 등록</h2>
+        <div class="ep-head-right">
+          <span class="munpia-pill" id="epLiveCount">문피아 기준 0쪽 · 0자</span>
+          <button type="button" class="btn btn-light btn-sm" id="epExpandBtn" onclick="toggleEpFullscreen()">⛶ 넓게 쓰기</button>
         </div>
       </div>
-      <input type="hidden" id="eId" />
-      <input type="hidden" id="eType" />
-      <div class="grid grid-cols-3 gap-2 shrink-0">
-        <input id="eNum" type="number" placeholder="회차 번호 (예: 1)" class="border rounded-lg px-3 py-2 text-sm" />
-        <input id="eTitle" type="text" placeholder="소제목 (예: 강호 출도)" class="col-span-2 border rounded-lg px-3 py-2 text-sm" />
+
+      <input type="hidden" id="epId" />
+      <input type="hidden" id="epType" />
+
+      <div class="row-2" style="flex-shrink:0;">
+        <div class="field" style="margin-bottom:0;">
+          <label>회차 번호 (선택)</label>
+          <input type="number" id="epNumber" placeholder="예: 1" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label>소제목 *</label>
+          <input type="text" id="epTitle" placeholder="예: 강호 출도" />
+        </div>
       </div>
-      <input id="eSummary" type="text" placeholder="핵심 요약 / 주요 등장인물 / 복선 메모" class="w-full border rounded-lg px-3 py-2 text-sm shrink-0" />
-      <textarea id="eContent" oninput="updateLiveCharCount()" placeholder="여기에 원고 본문을 직접 작성하거나 붙여넣으세요." class="w-full flex-1 min-h-[200px] border rounded-lg px-3.5 py-3 text-sm leading-relaxed resize-none focus:outline-none focus:border-indigo-500"></textarea>
-      <div class="flex justify-end gap-2 shrink-0">
-        <button onclick="closeModal('epModal')" class="px-3 py-1.5 text-sm text-slate-500">취소</button>
-        <button onclick="saveEp()" class="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm font-semibold">저장</button>
+
+      <div class="field" style="flex-shrink:0; margin-bottom:0;">
+        <label>핵심 요약 / 등장인물 / 복선 메모</label>
+        <input type="text" id="epSummary" placeholder="핵심 줄거리나 복선 메모 입력" />
+      </div>
+
+      <div class="field" id="epContentField">
+        <label>원고 본문</label>
+        <textarea id="epContent" oninput="updateLiveEpCount()" placeholder="여기에 원고 본문을 직접 작성하거나 붙여넣으세요."></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-light" onclick="closeModal('epModal')">취소</button>
+        <button type="button" class="btn btn-indigo" onclick="saveEp()">저장</button>
       </div>
     </div>
   </div>
@@ -1053,7 +1121,7 @@
       }
     }
 
-    /* 🔒 공유 링크 전용 복사/우클릭/단축키/인쇄 차단 */
+    /* 공유 링크 전용 복사/우클릭/단축키/인쇄 차단 */
     function showCopyToast(msg) {
       const t = document.getElementById("copyToast");
       if (!t) return;
@@ -1528,7 +1596,7 @@
       });
     }
 
-    /* 📱 모바일 보기 팝업 */
+    /* 모바일 보기 팝업 */
     function openMobilePreview(id) {
       const e = episodes.find(x => x.id === id);
       if (!e) return;
@@ -1550,7 +1618,7 @@
       document.getElementById("phoneBody").style.fontSize = phoneFontSize + "px";
     }
 
-    /* 📄 PDF / 워드 내보내기 */
+    /* PDF / 워드 내보내기 */
     function exportPDF(id) {
       const e = episodes.find(x => x.id === id);
       const w = works.find(x => x.id === currentWorkId);
@@ -1793,22 +1861,17 @@
     function openModal(id) { document.getElementById(id).classList.add("open"); }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
-    init();
+    /* 원고 모달 넓게 쓰기 토글 */
     let isEpFullscreen = false;
-  function toggleEpFullscreen() {
-    const box = document.getElementById('epModalBox');
-    const btn = document.getElementById('epExpandBtn');
-    isEpFullscreen = !isEpFullscreen;
-    if (isEpFullscreen) {
-      box.style.width = '96vw';
-      box.style.height = '94vh';
-      btn.textContent = '🗗 기본 크기';
-    } else {
-      box.style.width = '720px';
-      box.style.height = '640px';
-      btn.textContent = '⛶ 넓게 쓰기';
+    function toggleEpFullscreen() {
+      const box = document.getElementById("epModalBox");
+      const btn = document.getElementById("epExpandBtn");
+      isEpFullscreen = !isEpFullscreen;
+      box.classList.toggle("fullscreen", isEpFullscreen);
+      btn.textContent = isEpFullscreen ? "🗗 기본 크기" : "⛶ 넓게 쓰기";
     }
-  }
+
+    init();
   </script>
 </body>
 </html>
