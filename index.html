@@ -771,6 +771,10 @@
           <div class="search-bar-card">
             <div class="search-bar-left">
               <input type="text" id="msSearch" placeholder="원고 본문 내 키워드/인물/사건 검색..." oninput="renderManuscripts()" />
+              <select id="msSort" onchange="changeMsSort(this.value)">
+                <option value="asc">1화부터 보기</option>
+                <option value="desc">최신화부터 보기</option>
+              </select>
               <span class="count-label" id="msCount"></span>
             </div>
             <button class="btn btn-emerald" onclick="openEpModal('manuscript')">+ 회차 등록</button>
@@ -1019,6 +1023,7 @@
     let works = [], chars = [], lores = [], episodes = [], relations = [];
     let currentWorkId = null;
     let selectedMsId = null;
+    let msSortOrder = localStorage.getItem("ns_ms_sort") || "asc";
     let phoneFontSize = 15;
     let shareFontSize = 16;
     let toastTimer = null;
@@ -1497,12 +1502,34 @@
     }
 
     /* 탭 3: 원고 */
-    function renderManuscripts() {
+    function changeMsSort(val) {
+      msSortOrder = val;
+      localStorage.setItem("ns_ms_sort", val);
+      renderManuscripts();
+    }
+
+    function getFilteredManuscripts() {
       const q = document.getElementById("msSearch").value.trim().toLowerCase();
+      const sortEl = document.getElementById("msSort");
+      if (sortEl && sortEl.value !== msSortOrder) sortEl.value = msSortOrder;
+
       const list = episodes.filter(e => e.ep_type === "manuscript").filter(e => {
         if (!q) return true;
         return [e.ep_number, e.title, e.summary, e.content].join(" ").toLowerCase().includes(q);
       });
+
+      return list.sort((a, b) => {
+        const na = a.ep_number ?? 0;
+        const nb = b.ep_number ?? 0;
+        if (na !== nb) return msSortOrder === "desc" ? nb - na : na - nb;
+        return msSortOrder === "desc"
+          ? (b.created_at || "").localeCompare(a.created_at || "")
+          : (a.created_at || "").localeCompare(b.created_at || "");
+      });
+    }
+
+    function renderManuscripts() {
+      const list = getFilteredManuscripts();
       document.getElementById("msCount").textContent = `총 ${list.length}화`;
 
       const sidebar = document.getElementById("msSidebar");
