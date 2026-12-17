@@ -900,31 +900,31 @@
     </div>
   </div>
 
-  <!-- 모달: 원고 / 에피소드 -->
-  <div class="modal-bg" id="epModal">
-    <div class="modal">
-      <h2 id="epModalTitle">회차 등록</h2>
-      <input type="hidden" id="epId" />
-      <input type="hidden" id="epType" />
-      <div class="row-2">
-        <div class="field"><label>회차 번호</label><input type="number" id="epNumber" placeholder="예: 1" /></div>
-        <div class="field"><label>소제목 *</label><input type="text" id="epTitle" /></div>
-      </div>
-      <div class="field"><label>핵심 줄거리 / 복선 메모</label><textarea id="epSummary" style="min-height:66px;"></textarea></div>
-      <div class="field" id="epContentField">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-          <label style="margin:0;">원고 본문</label>
-          <span id="epLiveCount" style="font-size:0.78rem; color:var(--emerald); font-weight:700;"></span>
+<!-- [모달] 원고 / 에피소드 기획 등록 -->
+  <div id="epModal" class="fixed inset-0 bg-slate-900/60 z-40 hidden flex items-center justify-center p-2 sm:p-4">
+    <div id="epModalBox" style="width: 720px; max-width: 96vw; height: 640px; max-height: 94vh; resize: both; overflow: auto;" class="bg-white rounded-2xl p-5 shadow-xl flex flex-col gap-3 min-w-[320px] min-h-[420px]">
+      <div class="flex justify-between items-center gap-2 flex-wrap shrink-0">
+        <h3 id="epModalTitle" class="font-bold text-base">회차 등록</h3>
+        <div class="flex items-center gap-2">
+          <span id="liveCharCount" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">문피아 기준: 0쪽 · 0자</span>
+          <button type="button" id="epExpandBtn" onclick="toggleEpFullscreen()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200">⛶ 넓게 쓰기</button>
         </div>
-        <textarea id="epContent" style="min-height:240px;" oninput="updateLiveEpCount()"></textarea>
       </div>
-      <div class="modal-actions">
-        <button class="btn btn-light" onclick="closeModal('epModal')">취소</button>
-        <button class="btn btn-indigo" onclick="saveEp()">저장</button>
+      <input type="hidden" id="eId" />
+      <input type="hidden" id="eType" />
+      <div class="grid grid-cols-3 gap-2 shrink-0">
+        <input id="eNum" type="number" placeholder="회차 번호 (예: 1)" class="border rounded-lg px-3 py-2 text-sm" />
+        <input id="eTitle" type="text" placeholder="소제목 (예: 강호 출도)" class="col-span-2 border rounded-lg px-3 py-2 text-sm" />
+      </div>
+      <input id="eSummary" type="text" placeholder="핵심 요약 / 주요 등장인물 / 복선 메모" class="w-full border rounded-lg px-3 py-2 text-sm shrink-0" />
+      <textarea id="eContent" oninput="updateLiveCharCount()" placeholder="여기에 원고 본문을 직접 작성하거나 붙여넣으세요." class="w-full flex-1 min-h-[200px] border rounded-lg px-3.5 py-3 text-sm leading-relaxed resize-none focus:outline-none focus:border-indigo-500"></textarea>
+      <div class="flex justify-end gap-2 shrink-0">
+        <button onclick="closeModal('epModal')" class="px-3 py-1.5 text-sm text-slate-500">취소</button>
+        <button onclick="saveEp()" class="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm font-semibold">저장</button>
       </div>
     </div>
   </div>
-
+  
   <!-- 모달: 새 비밀번호 설정 (메일 재설정 링크 클릭 시 열림) -->
   <div class="modal-bg" id="newPwModal">
     <div class="modal" style="max-width: 380px;">
@@ -1794,6 +1794,21 @@
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
     init();
+    let isEpFullscreen = false;
+  function toggleEpFullscreen() {
+    const box = document.getElementById('epModalBox');
+    const btn = document.getElementById('epExpandBtn');
+    isEpFullscreen = !isEpFullscreen;
+    if (isEpFullscreen) {
+      box.style.width = '96vw';
+      box.style.height = '94vh';
+      btn.textContent = '🗗 기본 크기';
+    } else {
+      box.style.width = '720px';
+      box.style.height = '640px';
+      btn.textContent = '⛶ 넓게 쓰기';
+    }
+  }
   </script>
 </body>
 </html>
